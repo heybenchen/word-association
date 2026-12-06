@@ -105,3 +105,7 @@ Connection weights are fitted on 681 pairs. Thirty entire cue groups, including 
 The 1,000-pair result includes training observations. The 300-pair result gives the comparison outside connection fitting. The candidate design and the familiar examples were examined during development.
 
 Run `npm run association:fit` to reproduce the connection fit and `npm run association:benchmark` to evaluate it. Run `npm run association:refresh` to regenerate the comparison files. [Per-pair comparison](benchmark/assistant-association-results.csv) · [Evaluation report](benchmark/assistant-association-report.json)
+
+## Deployment
+
+Vercel deploys the `main` branch of `heybenchen/word-association` to production and creates previews for other branches. The root-level `vercel.json` sets the build command and publishes `dist`. The build downloads checksum-verified model inputs, generates the browser shards and benchmark data, and runs the test suite. The initial build downloads about 450 MB.
