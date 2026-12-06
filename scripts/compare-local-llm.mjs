@@ -85,7 +85,7 @@ const summary = {
     "The exact prompt does not tell the local LLM that 100 is reserved for essentially identical words.",
   ],
 };
-console.log(JSON.stringify(summary, null, 2));
+if (!process.argv.includes("--site")) console.log(JSON.stringify(summary, null, 2));
 if (process.argv.includes("--write")) {
   await writeFile(new URL("../benchmark/local-llm-association-results.csv", import.meta.url),
     "first,second,reference,split,previous,corrected,llm\n" + rows.map(row =>
@@ -93,4 +93,31 @@ if (process.argv.includes("--write")) {
         row.corrected.toFixed(3), row.llm].join(",")).join("\n") + "\n");
   await writeFile(new URL("../benchmark/local-llm-association-report.json", import.meta.url),
     JSON.stringify(summary, null, 2) + "\n");
+}
+
+if (process.argv.includes("--site")) {
+  const bands = ["0–20", "20–40", "40–60", "60–80", "80–100"];
+  const groups = bands.map((band, index) => ({
+    band,
+    pairs: rows.filter(row => Math.min(4, Math.floor(row.llm / 20)) === index)
+      .sort((a, b) => a.first.localeCompare(b.first) || a.second.localeCompare(b.second))
+      .map(row => ({ words: [row.first, row.second], score: row.corrected,
+        reference: row.llm, oldScore: row.previous })),
+  }));
+  const gap = key => average(rows.map(row => Math.abs(row[key] - row.llm))).toFixed(1);
+  const set = {
+    name: "Game vs Qwen · 1,000 pairs",
+    description: "Current game scores and recorded Qwen3-8B ratings for 1,000 noun pairs. Earlier game shows the scores before the endpoint correction.",
+    columnLabels: ["Game", "Qwen3-8B", "Earlier game"],
+    rangeLabel: "Qwen rating range",
+    note: "Qwen3-8B answered “on a scale of 0-100 how associated are the words X and Y”, with a number-only output instruction. These are model judgments. Only identical normalized nouns earn 100 in the game.",
+    metricDisplays: [
+      { label: "Mean gap from Qwen", value: gap("corrected") + " pts", previous: "Earlier game " + gap("previous") + " pts" },
+      { label: "Median game score", value: summary.all.corrected.median.toFixed(1), previous: "Earlier game " + summary.all.previous.median.toFixed(1) },
+    ],
+    groups,
+  };
+  await writeFile(new URL("../dist/data/association-results.json", import.meta.url),
+    JSON.stringify({ sets: [set] }) + "\n");
+  console.log("Prepared 1,000 current game scores for the website comparison.");
 }

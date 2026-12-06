@@ -74,7 +74,10 @@ def main():
     subprocess.run([sys.executable, scripts / "prepare-benchmark.py", files["simlex.zip"]], check=True)
     subprocess.run([sys.executable, scripts / "relations.py", files["wordnet.zip"], files["simlex.zip"]], check=True)
     subprocess.run(["node", scripts / "test-model.mjs", "--write"], check=True)
-    if not (dist / "data" / "sample-results.json").is_file():
+    subprocess.run(["node", scripts / "compare-local-llm.mjs",
+                    scripts.parent / "benchmark/local-llm-association-responses.jsonl", "--site"], check=True)
+    if not all((dist / "data" / name).is_file()
+               for name in ["sample-results.json", "association-results.json"]):
         raise RuntimeError("Benchmark results were not generated")
 
 
