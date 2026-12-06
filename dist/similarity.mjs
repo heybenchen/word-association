@@ -1,0 +1,92 @@
+const validWord = /^[a-z]+(?:[-'][a-z]+)*$/;
+const sharedSenseFloor = 92;
+
+export function normalizeWord(input) {
+  const word = input.trim().toLowerCase().replaceAll("’", "'").replaceAll("‑", "-");
+  return validWord.test(word) ? word : null;
+}
+
+function shardFor(word) {
+  const bucket = Array.from(word).reduce((total, character) => total + character.charCodeAt(0), 0) % 4;
+  return word[0] + bucket;
+}
+
+function decodeVector(encoded) {
+  return Int8Array.from(atob(encoded), (byte) => byte.charCodeAt(0) - 128);
+}
+
+function calculateSimilarity(first, second, sameWord) {
+  const cosine = sameWord ? 1 : cosineSimilarity(decodeVector(first), decodeVector(second));
+  return { cosine, score: 100 * Math.max(0, cosine) };
+}
+
+function createLookup(loadShard) {
+  const shards = new Map();
+
+  return async (word) => {
+    const shard = shardFor(word);
+    if (!shards.has(shard)) {
+      shards.set(shard, Promise.resolve().then(() => loadShard(shard)).catch((error) => {
+        shards.delete(shard);
+        throw error;
+      }));
+    }
+    const vocabulary = await shards.get(shard);
+    return Object.hasOwn(vocabulary, word) ? vocabulary[word] : null;
+  };
+}
+
+export function createModel(loadShard, loadContextShard) {
+  const entryFor = createLookup(loadShard);
+  const contextFor = loadContextShard && createLookup(loadContextShard);
+
+  async function compare(first, second, { baseline = false } = {}) {
+    const words = [first, second].map(normalizeWord);
+    if (words.some((word) => word === null)) {
+      return { status: "invalid", fields: words.map((word) => word === null) };
+    }
+
+    const [a, b] = await Promise.all(words.map(entryFor));
+    if (!a || !b) return { status: "missing", fields: [!a, !b], words };
+
+    const [paragramA, gloveA, primarySenseA] = a;
+    const [paragramB, gloveB, primarySenseB] = b;
+    const sameWord = words[0] === words[1];
+
+    const useParagram = !baseline && paragramA && paragramB;
+    const source = useParagram ? "paragram" : "glove";
+    const vectors = useParagram ? [paragramA, paragramB] : [gloveA, gloveB];
+    if (vectors.some((vector) => vector === null)) return { status: "incompatible", words };
+
+    const similarity = calculateSimilarity(...vectors, sameWord);
+    const sharedMeaning = !baseline && !sameWord && primarySenseA?.[0] === primarySenseB?.[0]
+      ? primarySenseA?.[1] ?? null
+      : null;
+    const score = sharedMeaning ? Math.max(sharedSenseFloor, similarity.score) : similarity.score;
+    return { status: "ok", words, source, cosine: similarity.cosine, baseScore: similarity.score, score, sharedMeaning };
+  }
+
+  async function relatedness(first, second) {
+    const words = [first, second].map(normalizeWord);
+    if (!contextFor || words.some((word) => word === null)) return null;
+    const [a, b] = await Promise.all(words.map(contextFor));
+    if (!a || !b) return null;
+    return calculateSimilarity(a, b, words[0] === words[1]).score;
+  }
+
+  return { compare, relatedness };
+}
+
+export function cosineSimilarity(a, b) {
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  return Math.max(-1, Math.min(1, dot / Math.sqrt(normA * normB)));
+}
+
+export const formatScore = (score) => score.toFixed(1);

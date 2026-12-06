@@ -1,0 +1,12 @@
+This data contains semantic vectors from ConceptNet Numberbatch 19.08, by
+Luminoso Technologies, Inc. The Word Distance distribution filters the
+vectors to an English vocabulary, quantizes each vector to signed 8-bit
+values, and partitions them for browser use.
+
+The derived vectors in data/context are available under the Creative Commons
+Attribution-ShareAlike 4.0 International license.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Original model: https://github.com/commonsense/conceptnet-numberbatch
+Robyn Speer, Joshua Chin, and Catherine Havasi (2017).
+ConceptNet 5.5: An Open Multilingual Graph of General Knowledge. AAAI 2017.

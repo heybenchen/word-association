@@ -1,0 +1,203 @@
+import { createModel, formatScore } from "./similarity.mjs";
+import { examples } from "./sample.mjs";
+
+async function readData(name) {
+  const response = await fetch(new URL(`./data/${name}.json`, import.meta.url));
+  if (!response.ok) throw new Error(`Could not load ${name}`);
+  return response.json();
+}
+
+const model = createModel(readData, (name) => readData(`context/${name}`));
+const get = (id) => document.getElementById(id);
+const inputs = [get("first"), get("second")];
+const errorMessage = get("form-error");
+const resultPanel = get("result");
+let latestRequest = 0;
+
+function displayScore(score, caption, detail = "", meaning = null, modelName = "Paragram", relatedness = null) {
+  get("score").textContent = score === null ? "–" : formatScore(score);
+  get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
+  get("result-caption").textContent = caption;
+  get("result-detail").textContent = detail;
+  get("model-label").textContent = modelName;
+  get("meaning-text").textContent = meaning ?? "";
+  get("shared-meaning").hidden = !meaning;
+  get("relatedness").hidden = score === null;
+  get("relatedness-score").textContent = relatedness === null ? "Unavailable" : `${formatScore(relatedness)} / 100`;
+}
+
+function clearError() {
+  errorMessage.hidden = true;
+  inputs.forEach((input) => input.removeAttribute("aria-invalid"));
+}
+
+function displayError(message, fields) {
+  errorMessage.textContent = message;
+  errorMessage.hidden = false;
+  fields.forEach((invalid, index) => {
+    if (invalid) inputs[index].setAttribute("aria-invalid", "true");
+  });
+}
+
+async function compare() {
+  const request = ++latestRequest;
+  clearError();
+  resultPanel.setAttribute("aria-busy", "true");
+  displayScore(null, "Comparing words…");
+
+  try {
+    const words = inputs.map((input) => input.value);
+    const [result, relatedness] = await Promise.all([
+      model.compare(...words),
+      model.relatedness(...words).catch(() => null),
+    ]);
+    if (request !== latestRequest) return;
+
+    if (result.status === "invalid") {
+      displayError("Enter a single English word in each field.", result.fields);
+      displayScore(null, "Enter two English words to get a score.");
+      return;
+    }
+
+    if (result.status === "missing") {
+      const missing = [...new Set(result.words.filter((_, index) => result.fields[index]))];
+      const labels = missing.map((word) => `“${word}”`).join(" and ");
+      displayError(`${labels} ${missing.length === 1 ? "is" : "are"} outside the English model vocabulary. Try another word.`, result.fields);
+      displayScore(null, "No score for this pair.");
+      return;
+    }
+
+    if (result.status === "incompatible") {
+      displayError("These words are available in different models. Try another pair.", []);
+      displayScore(null, "No shared model for this pair.");
+      return;
+    }
+
+    const pair = result.words.join(" · ");
+    const modelName = result.source === "glove" ? "GloVe fallback" : "Paragram";
+    const detail = `${formatScore(result.score)} out of 100 · Base score ${formatScore(result.baseScore)}`;
+    displayScore(result.score, pair, detail, result.sharedMeaning, modelName, relatedness);
+  } catch {
+    if (request !== latestRequest) return;
+    displayError("The model could not load. Try comparing the words again.", []);
+    displayScore(null, "The score is temporarily unavailable.");
+  } finally {
+    if (request === latestRequest) resultPanel.setAttribute("aria-busy", "false");
+  }
+}
+
+function tryWords(pair, jumpToForm = false) {
+  pair.forEach((word, index) => { inputs[index].value = word; });
+  if (jumpToForm) {
+    inputs[0].focus({ preventScroll: true });
+    get("compare").scrollIntoView();
+  }
+  void compare();
+}
+
+get("comparison-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  void compare();
+});
+
+get("swap").addEventListener("click", () => {
+  [inputs[0].value, inputs[1].value] = [inputs[1].value, inputs[0].value];
+  void compare();
+});
+
+inputs.forEach((input) => input.addEventListener("input", clearError));
+
+for (const pair of examples) {
+  const button = document.createElement("button");
+  button.className = "chip";
+  const separator = document.createElement("span");
+  separator.textContent = "·";
+  button.append(pair[0], separator, pair[1]);
+  button.addEventListener("click", () => tryWords(pair));
+  get("examples").append(button);
+}
+
+function renderSample(sets) {
+  let bandIndex = 4;
+  const setButtons = get("benchmark-buttons");
+
+  for (const [index, set] of sets.entries()) {
+    const button = document.createElement("button");
+    button.className = "benchmark";
+    button.textContent = set.name;
+    button.setAttribute("aria-controls", "pair-rows");
+    button.addEventListener("click", () => selectSet(index));
+    setButtons.append(button);
+  }
+
+  function selectSet(index) {
+    Array.from(setButtons.children).forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    const set = sets[index];
+    const { old, updated } = set.comparison;
+    get("group-description").textContent = set.description;
+    get("new-error").textContent = `${formatScore(updated.error)} pts`;
+    get("old-error").textContent = `GloVe ${formatScore(old.error)} pts`;
+    get("new-ranking").textContent = updated.correlation.toFixed(2);
+    get("old-ranking").textContent = `GloVe ${old.correlation.toFixed(2)}`;
+
+    const buttons = set.groups.map((group, i) => {
+      const button = document.createElement("button");
+      button.className = "group";
+      button.textContent = group.band;
+      button.setAttribute("aria-controls", "pair-rows");
+      button.addEventListener("click", () => selectBand(i));
+      return button;
+    });
+
+    function selectBand(index) {
+      bandIndex = index;
+      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      const rows = set.groups[index].pairs.map(renderPair);
+      get("pair-rows").replaceChildren(...rows);
+    }
+
+    get("group-buttons").replaceChildren(...buttons);
+    selectBand(bandIndex);
+  }
+
+  selectSet(0);
+  get("test-table").hidden = false;
+}
+
+function renderPair({ words, score, human, oldScore }) {
+  const row = document.createElement("tr");
+  const pairCell = row.insertCell();
+  const divider = document.createElement("span");
+  divider.className = "pair-divider";
+  divider.textContent = "·";
+  pairCell.append(words[0], divider, words[1]);
+
+  for (const value of [score, human, oldScore]) {
+    const cell = row.insertCell();
+    cell.textContent = formatScore(value);
+    cell.className = "pair-score";
+  }
+
+  const compare = document.createElement("button");
+  compare.className = "try-pair";
+  compare.textContent = "Try";
+  compare.setAttribute("aria-label", `Compare ${words[0]} and ${words[1]}`);
+  compare.addEventListener("click", () => tryWords(words, true));
+  row.insertCell().append(compare);
+  return row;
+}
+
+async function loadSample() {
+  try {
+    const { sets } = await readData("sample-results");
+    renderSample(sets);
+    get("test-status").hidden = true;
+  } catch {
+    get("test-status").textContent = "The test results could not load. Reload the page to try again.";
+  } finally {
+    get("sample-results").setAttribute("aria-busy", "false");
+  }
+}
+
+void compare();
+void loadSample();

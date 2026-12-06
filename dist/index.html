@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7fb">
+  <meta name="description" content="Compare two English words with open Paragram word embeddings and WordNet.">
+  <title>Word Distance — English word similarity</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#compare" class="brand"><span class="brand-mark" aria-hidden="true"></span>Word Distance</a>
+      <nav aria-label="Main navigation">
+        <a href="#compare">Compare</a>
+        <a href="#test">Model tests</a>
+        <a href="#method">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="compare" class="container">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-label"><span aria-hidden="true">EN</span> English word similarity</div>
+      <h1 id="page-title">How close are<br class="mobile-break"> two words?</h1>
+      <p>Compare the meanings of two English words on a 0–100 scale using an open model and WordNet.</p>
+    </section>
+
+    <section class="comparison" aria-label="Word comparison">
+      <div class="entry panel">
+        <h2>Compare words</h2>
+        <p class="panel-description">Enter one English word in each field.</p>
+
+        <form id="comparison-form" novalidate>
+          <div class="fields">
+            <div class="field">
+              <label for="first">First word</label>
+              <input id="first" name="first" value="difficult" placeholder="e.g. difficult" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+            </div>
+            <button class="swap" type="button" id="swap" aria-label="Swap the two words" title="Swap words"><span aria-hidden="true">⇄</span></button>
+            <div class="field">
+              <label for="second">Second word</label>
+              <input id="second" name="second" value="hard" placeholder="e.g. hard" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+            </div>
+          </div>
+          <button class="primary" type="submit">Compare words</button>
+          <p class="error" id="form-error" role="alert" hidden></p>
+        </form>
+
+        <div class="examples">
+          <h3>Try an example</h3>
+          <div id="examples" class="example-list"></div>
+        </div>
+      </div>
+
+      <div class="result panel" id="result" aria-busy="true">
+        <div class="result-header">
+          <h2>Meaning similarity</h2>
+          <span class="model-label" id="model-label">Paragram</span>
+        </div>
+        <div class="gauge" id="gauge" aria-hidden="true">
+          <div class="arc"></div>
+          <div class="gauge-reading"><strong id="score">–</strong><span>/ 100</span></div>
+          <div class="scale"><span>0</span><span>100</span></div>
+        </div>
+        <div class="result-copy" role="status">
+          <p id="result-caption" class="result-caption">Loading the example comparison…</p>
+          <p id="shared-meaning" class="shared-meaning" hidden><strong>Shared meaning</strong><span id="meaning-text"></span></p>
+          <p id="result-detail" class="result-detail"></p>
+          <p id="relatedness" class="relatedness" hidden><strong>Contextual relatedness</strong><span id="relatedness-score"></span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="reading-section" id="test" aria-labelledby="test-title">
+      <div class="section-heading">
+        <h2 id="test-title">How the model scored</h2>
+        <p>Compare the app’s scores with human ratings across 100 mixed word pairs and 100 additional noun pairs.</p>
+      </div>
+      <div class="panel test-panel">
+        <div id="sample-results" aria-busy="true">
+          <p class="loading" id="test-status" role="status">Loading test results…</p>
+          <div id="test-table" hidden>
+            <div id="benchmark-buttons" class="benchmarks" role="group" aria-label="Test set"></div>
+            <p id="group-description" class="group-description"></p>
+            <div class="benchmark-metrics">
+              <div><span>Average error</span><strong id="new-error"></strong><span id="old-error"></span></div>
+              <div><span>Rank correlation</span><strong id="new-ranking"></strong><span id="old-ranking"></span></div>
+            </div>
+            <fieldset class="benchmark-filter">
+              <legend>Human rating range</legend>
+              <div id="group-buttons" class="groups" role="group" aria-label="Human rating range"></div>
+            </fieldset>
+            <div class="table-wrap">
+              <table aria-label="Word pair test scores">
+                <thead><tr><th scope="col">Word pair</th><th class="score-column" scope="col">App</th><th class="score-column" scope="col">Human</th><th class="score-column" scope="col">GloVe</th><th scope="col">Compare</th></tr></thead>
+                <tbody id="pair-rows"></tbody>
+              </table>
+            </div>
+            <p class="benchmark-note">Average error is measured in score points. Human ratings are scaled to 0–100. The Paragram model was previously evaluated on <a href="https://fh295.github.io/simlex.html">SimLex-999</a>, the source of these rated pairs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reading-section" id="method" aria-labelledby="method-title">
+      <div class="section-heading">
+        <h2 id="method-title">How it works</h2>
+      </div>
+      <div class="method-grid">
+        <article class="panel method">
+          <h3>Look up the vectors</h3>
+          <p>Counter-fitted Paragram represents each word with 300 numbers. Its training pulls known synonyms closer together and pushes known opposites apart. When either word lacks a Paragram vector, the app uses GloVe if both words have GloVe vectors.</p>
+        </article>
+        <article class="panel method">
+          <h3>Measure the angle</h3>
+          <p>Cosine similarity divides the vectors’ dot product by the product of their lengths. We multiply positive cosine values by 100 and score negative values as 0.</p>
+          <code>base = 100 × max(0, cosine)</code>
+        </article>
+        <article class="panel method">
+          <h3>Check for a shared meaning</h3>
+          <p>When the most frequently recorded WordNet sense for each word is the same, the app shows that definition and gives the pair at least 92. The same supported word scores 100.</p>
+        </article>
+      </div>
+      <p class="method-note">The app accepts single English words in its vocabulary. Each embedding combines multiple senses of a word, so the score can vary from how similar the words feel in a particular sentence.</p>
+      <p class="method-note">Contextual relatedness uses ConceptNet Numberbatch with the same cosine scale. It captures everyday connections such as <em>rain</em> and <em>umbrella</em>. The tests above compare meaning similarity with human ratings.</p>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <span>Word Distance</span>
+    <div><a href="https://github.com/nmrksic/counter-fitting">Counter-fitted Paragram</a><a href="./paragram-license.txt">Paragram license</a><a href="./wordnet-license.txt">WordNet license</a><a href="./numberbatch-license.txt">Numberbatch license</a><a href="https://nlp.stanford.edu/projects/glove/">Stanford GloVe</a></div>
+  </footer>
+</body>
+</html>
