@@ -108,4 +108,4 @@ Run `npm run association:fit` to reproduce the connection fit and `npm run assoc
 
 ## Deployment
 
-Vercel deploys the `main` branch of `heybenchen/word-association` to production and creates previews for other branches. The root-level `vercel.json` sets the build command and publishes `dist`. The build downloads checksum-verified model inputs, generates the browser shards and benchmark data, and runs the test suite. The initial build downloads about 450 MB.
+Vercel builds with Node.js 24 and deploys the `main` branch of `heybenchen/word-association` to production and creates previews for other branches. The root-level `vercel.json` sets the build command and publishes `dist`. The build downloads checksum-verified model inputs, generates the browser shards and benchmark data, and runs the test suite. The initial build downloads about 450 MB.
