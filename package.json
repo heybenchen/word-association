@@ -19,6 +19,8 @@
     "tune:nouns": "node scripts/tune-nouns.mjs",
     "association:fit": "node scripts/association-benchmark.mjs --fit",
     "association:benchmark": "node scripts/association-benchmark.mjs",
-    "association:refresh": "node scripts/association-benchmark.mjs --write"
+    "association:refresh": "node scripts/association-benchmark.mjs --write",
+    "association:local-llm": "node scripts/local-llm-association.mjs",
+    "association:compare-local": "node scripts/compare-local-llm.mjs"
   }
 }

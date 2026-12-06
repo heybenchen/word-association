@@ -111,3 +111,43 @@ Run `npm run association:fit` to reproduce the connection fit and `npm run assoc
 ## Deployment
 
 Vercel builds with Node.js 24 and deploys the `main` branch of `heybenchen/word-association` to production and creates previews for other branches. The root-level `vercel.json` sets the build command and publishes `dist`. The build downloads checksum-verified model inputs, generates the browser shards and benchmark data, and runs the test suite. The initial build downloads about 450 MB.
+
+## Direct local LLM association comparison
+
+Qwen3-8B Q4_K_M was run locally on the same 1,000 pairs plus 10 extra controls. This model fits the current 8 GiB CPU machine. The user message is exactly “on a scale of 0-100 how associated are the words X and Y”, with the two words substituted. The sole system instruction is “Reply with only a number from 0 to 100.” The run uses greedy decoding with thinking disabled and no grammar constraint, few-shot examples or reference scores.
+
+A diagnostic with a forced numeric grammar produced spurious 100s. Those results were discarded. The unconstrained plain-text diagnostic rated violin/volcano 1, and the number-only instruction rated it 0. Cat/lion changed from 30 in the plain-text diagnostic to 10 with the output instruction. Prompt formatting affects the answers.
+
+| On the 1,000 distinct-noun pair prompts | Before endpoint correction | Corrected game | Local Qwen3-8B |
+| --- | ---: | ---: | ---: |
+| Median score | 98.9 | 76.9 | 75.0 |
+| Pairs displaying 100 | 235 | 0 | 0 |
+| Pairs scoring at least 95 | 640 | 18 | 216 |
+| Error against the earlier assistant reference | 10.50 | 16.01 | 14.84 |
+
+The earlier reference frequently assigns 95–99 to functional associations. That conflicts with reserving the top of the game scale for essentially identical words, so reference error measures agreement with those old judgments. All four identical-word controls scored 100 in the corrected game and in Qwen.
+
+| Pair | Corrected game | Local Qwen3-8B |
+| --- | ---: | ---: |
+| cat / lion | 76.6 | 10 |
+| rain / umbrella | 75.9 | 85 |
+| teacher / instructor | 97.2 | 95 |
+| violin / volcano | 15.4 | 0 |
+| cat / cat | 100 | 100 |
+
+Qwen also exhibits word-order sensitivity. Carrot/rabbit scored 0, while rabbit/carrot scored 75. The corrected game remains symmetric. The median request latency was 31.8 seconds with 16 requests in flight on two CPU cores. Latency includes batching and queue time.
+
+[Per-pair comparison](benchmark/local-llm-association-results.csv) · [Full report](benchmark/local-llm-association-report.json) · [Raw responses](benchmark/local-llm-association-responses.jsonl) · [Model and run metadata](benchmark/local-llm-association.json)
+
+To reproduce the local baseline, use llama.cpp b13023 and the pinned Qwen GGUF identified in the metadata. Start the model server, then run the benchmark and comparison.
+
+```sh
+llama-server -m /path/to/Qwen3-8B-Q4_K_M.gguf \
+  --host 127.0.0.1 --port 4182 -c 3072 -np 16 -t 2 -tb 2 \
+  -b 256 -ub 128 --no-repack --cache-ram 0 --jinja \
+  --reasoning off --reasoning-budget 0 --no-warmup
+npm run association:local-llm -- /tmp/qwen-ratings.jsonl
+npm run association:compare-local -- /tmp/qwen-ratings.jsonl --write
+```
+
+The saved responses can be compared offline with `npm run association:compare-local -- benchmark/local-llm-association-responses.jsonl`.

@@ -1,0 +1,165 @@
+{
+  "prompt": "on a scale of 0-100 how associated are the words X and Y",
+  "all": {
+    "previous": {
+      "pairs": 1000,
+      "mean": 79.74220125626886,
+      "median": 98.91286056245777,
+      "distinctPairsDisplaying100": 235,
+      "pairsAtLeast95": 640,
+      "maeAgainstEarlierAssistantReference": 10.498011261608513
+    },
+    "corrected": {
+      "pairs": 1000,
+      "mean": 65.47318834438069,
+      "median": 76.88189002440092,
+      "distinctPairsDisplaying100": 0,
+      "pairsAtLeast95": 18,
+      "maeAgainstEarlierAssistantReference": 16.011171778256223
+    },
+    "llm": {
+      "pairs": 1000,
+      "mean": 58.88,
+      "median": 75,
+      "distinctPairsDisplaying100": 0,
+      "pairsAtLeast95": 216,
+      "maeAgainstEarlierAssistantReference": 14.838
+    }
+  },
+  "reserved300": {
+    "previous": {
+      "pairs": 300,
+      "mean": 81.00435160918758,
+      "median": 99.4154258412476,
+      "distinctPairsDisplaying100": 76,
+      "pairsAtLeast95": 205,
+      "maeAgainstEarlierAssistantReference": 11.252230211100638
+    },
+    "corrected": {
+      "pairs": 300,
+      "mean": 66.58542136115804,
+      "median": 78.22411170474898,
+      "distinctPairsDisplaying100": 0,
+      "pairsAtLeast95": 8,
+      "maeAgainstEarlierAssistantReference": 15.633003662173072
+    },
+    "llm": {
+      "pairs": 300,
+      "mean": 58.13333333333333,
+      "median": 75,
+      "distinctPairsDisplaying100": 0,
+      "pairsAtLeast95": 67,
+      "maeAgainstEarlierAssistantReference": 15.186666666666667
+    }
+  },
+  "controls": [
+    {
+      "first": "cat",
+      "second": "cat",
+      "corrected": 100,
+      "llm": 100
+    },
+    {
+      "first": "sofa",
+      "second": "couch",
+      "corrected": 99,
+      "llm": 95
+    },
+    {
+      "first": "lion",
+      "second": "lion",
+      "corrected": 100,
+      "llm": 100
+    },
+    {
+      "first": "teacher",
+      "second": "teacher",
+      "corrected": 100,
+      "llm": 100
+    },
+    {
+      "first": "rain",
+      "second": "rain",
+      "corrected": 100,
+      "llm": 100
+    },
+    {
+      "first": "dog",
+      "second": "cat",
+      "corrected": 83.79425733765207,
+      "llm": 85
+    },
+    {
+      "first": "umbrella",
+      "second": "rain",
+      "corrected": 75.85729935668479,
+      "llm": 85
+    },
+    {
+      "first": "violin",
+      "second": "volcano",
+      "corrected": 15.383692052339578,
+      "llm": 0
+    },
+    {
+      "first": "cheese",
+      "second": "galaxy",
+      "corrected": 20.348387587660408,
+      "llm": 0
+    },
+    {
+      "first": "day",
+      "second": "night",
+      "corrected": 77.77384642882001,
+      "llm": 50
+    }
+  ],
+  "reverseOrderConsistency": {
+    "observedPairs": 39,
+    "meanAbsoluteDifference": 11.794871794871796,
+    "largestDifferences": [
+      {
+        "first": "carrot",
+        "second": "rabbit",
+        "forward": 0,
+        "reverse": 75,
+        "difference": 75
+      },
+      {
+        "first": "bread",
+        "second": "rice",
+        "forward": 75,
+        "reverse": 10,
+        "difference": 65
+      },
+      {
+        "first": "carrot",
+        "second": "orange",
+        "forward": 20,
+        "reverse": 75,
+        "difference": 55
+      },
+      {
+        "first": "coffee",
+        "second": "sugar",
+        "forward": 60,
+        "reverse": 10,
+        "difference": 50
+      },
+      {
+        "first": "earthquake",
+        "second": "volcano",
+        "forward": 10,
+        "reverse": 60,
+        "difference": 50
+      }
+    ]
+  },
+  "medianBatchedRequestLatencyMs": 31803,
+  "limitations": [
+    "The earlier assistant reference gives many everyday associations 95–99, conflicting with the requested identity endpoint.",
+    "The game association signal was trained on 681 reference pairs. The local LLM receives no examples or ratings.",
+    "The sample and reserved sets have been examined during development.",
+    "The exact prompt does not tell the local LLM that 100 is reserved for essentially identical words."
+  ]
+}
