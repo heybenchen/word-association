@@ -35,3 +35,9 @@ The supported vocabulary draws from WordNet and common English function words. W
 - [Princeton WordNet 3.0](https://wordnet.princeton.edu/), [Morphy](https://wordnet.princeton.edu/documentation/morphy7wn), and the bundled [WordNet license](dist/wordnet-license.txt).
 - [ConceptNet Numberbatch 19.08](https://github.com/commonsense/conceptnet-numberbatch) by Luminoso Technologies, Inc. The [derived relatedness vectors](dist/numberbatch-license.txt) are provided under CC BY-SA 4.0.
 - [Hill, Reichart and Korhonen, SimLex-999](https://aclanthology.org/J15-4004/), the source of the human ratings.
+
+## Calibration and game scoring
+
+Run `npm run tune` to refit the meaning weights, then `npm run benchmark:refresh` and `npm test`. The deterministic coordinate search minimizes mean absolute error on 648 SimLex pairs. It reserves 150 pairs for evaluation and excludes both displayed sets. Reversed duplicates are collapsed. These splits test the calibration layer only. The original embeddings were developed using SimLex.
+
+The fitted model combines three vector scores with WordNet relations and definition token overlap for up to three senses. The primary synonym minimum still applies. GloVe-only pairs retain their fallback. The independent game heuristic in dist/combine.mjs combines meaning and association with editable English clue links. Its weights and thresholds are local design choices inspired by the [Hidden Word description](https://www.puzzlthink.com/en/hidden-word).

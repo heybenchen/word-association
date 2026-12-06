@@ -70,6 +70,8 @@ for (const [index, set] of sets.entries()) {
       assert.equal(baseline.status, "ok");
       assert.ok(Number.isFinite(result.score) && result.score >= 0 && result.score <= 100);
       assert.equal(result.score, reverse.score);
+      assert.equal(result.combined, reverse.combined);
+      assert.ok(result.combined >= result.score && result.combined <= 100);
       assert.equal(result.sharedMeaning, reverse.sharedMeaning);
       evaluated.push({
         ...pair, score: result.score, rawScore: result.baseScore, oldScore: baseline.score,
@@ -143,7 +145,10 @@ assert.equal(await model.relatedness("rain", "RAIN"), 100);
 const contextualMean = mean(contextual.map(({ score }) => score));
 const unrelatedMean = mean(unrelated.map(({ score }) => score));
 const rain = await model.compare("rain", "umbrella");
-assert.ok(contextual[0].score >= 35 && contextual[0].score > rain.score + 20);
+assert.ok(contextual[0].score >= 35 && contextual[0].score > rain.baseScore + 20);
+assert.ok(rain.score < contextual[0].score);
+assert.equal(rain.combined, 75);
+assert.equal((await model.compare("umbrella","rain")).combined, rain.combined);
 assert.ok(contextualMean > unrelatedMean + 20);
 log(`Contextual relatedness probes: ${formatScore(contextualMean)} average for connected pairs, ${formatScore(unrelatedMean)} for unrelated pairs`);
 log(`rain / umbrella: meaning ${formatScore(rain.score)}, contextual ${formatScore(contextual[0].score)}`);

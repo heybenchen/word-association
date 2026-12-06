@@ -72,6 +72,7 @@ def main():
     subprocess.run([sys.executable, scripts / "prepare-model.py", files["glove.gz"], files["paragram.zip"],
                     files["wordnet.zip"], files["numberbatch.gz"]], check=True)
     subprocess.run([sys.executable, scripts / "prepare-benchmark.py", files["simlex.zip"]], check=True)
+    subprocess.run([sys.executable, scripts / "relations.py", files["wordnet.zip"], files["simlex.zip"]], check=True)
     subprocess.run(["node", scripts / "test-model.mjs", "--write"], check=True)
     if not (dist / "data" / "sample-results.json").is_file():
         raise RuntimeError("Benchmark results were not generated")

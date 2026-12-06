@@ -15,6 +15,8 @@ const resultPanel = get("result");
 let latestRequest = 0;
 
 function displayScore(score, caption, detail = "", meaning = null, modelName = "Paragram", relatedness = null) {
+  get("game").hidden = true;
+  get("clue").hidden = true;
   get("score").textContent = score === null ? "–" : formatScore(score);
   get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
   get("result-caption").textContent = caption;
@@ -47,10 +49,7 @@ async function compare() {
 
   try {
     const words = inputs.map((input) => input.value);
-    const [result, relatedness] = await Promise.all([
-      model.compare(...words),
-      model.relatedness(...words).catch(() => null),
-    ]);
+    const result = await model.compare(...words);
     if (request !== latestRequest) return;
 
     if (result.status === "invalid") {
@@ -76,7 +75,10 @@ async function compare() {
     const pair = result.words.join(" · ");
     const modelName = result.source === "glove" ? "GloVe fallback" : "Paragram";
     const detail = `${formatScore(result.score)} out of 100 · Base score ${formatScore(result.baseScore)}`;
-    displayScore(result.score, pair, detail, result.sharedMeaning, modelName, relatedness);
+    displayScore(result.score, pair, detail, result.sharedMeaning, modelName, result.context);
+    get("game").hidden = false;
+    get("combined").textContent = formatScore(result.combined) + " / 100";
+    get("clue").hidden = !result.linked;
   } catch {
     if (request !== latestRequest) return;
     displayError("The model could not load. Try comparing the words again.", []);

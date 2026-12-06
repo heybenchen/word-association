@@ -2,12 +2,15 @@
   "name": "word-distance",
   "version": "2.0.0",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "setup": "python3 scripts/setup-models.py",
     "test": "node --check dist/app.mjs && node scripts/test-model.mjs",
     "benchmark": "node scripts/test-model.mjs --json",
     "benchmark:refresh": "node scripts/test-model.mjs --write",
-    "benchmark:check": "node scripts/test-model.mjs --check-report"
+    "benchmark:check": "node scripts/test-model.mjs --check-report",
+    "tune": "node scripts/tune.mjs"
   }
 }
