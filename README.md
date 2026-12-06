@@ -42,7 +42,13 @@ Run `npm run tune` to refit the meaning weights, then `npm run benchmark:refresh
 
 The fitted model combines three vector scores with WordNet relations and definition token overlap for up to three senses. The primary synonym minimum still applies. GloVe-only pairs retain their fallback.
 
-The game connection score uses the original rule `max(meaning, 0.25 × meaning + 0.75 × relatedness)`. A curated clue link gives a pair at least 75. The score is symmetric and always at least as high as meaning similarity. For example, umbrella/rain scores 75 and teacher/instructor scores 92.
+The game connection score combines a calibrated association estimate with the earlier meaning/context blend. It takes their maximum and preserves the curated clue minimum of 75. Exact matches score 100. The fitted association estimate uses meaning, Numberbatch relatedness, GloVe similarity and noun hierarchy features. Scores are symmetric.
+
+Noun meanings also use a dedicated fit that includes every WordNet noun sense, complete hypernym paths, Wu–Palmer common-ancestor similarity, and ancestor/descendant relationships. Usage counts weight secondary senses. The earlier embedding fit handles shards without the new metadata. Run setup again when upgrading.
+
+The noun fit uses 424 training pairs and 102 held-out pairs from the existing SimLex calibration split. The 200 displayed pairs are excluded from fitting. Held-out noun mean absolute error changed from 11.58 to 11.52 points. On the separate displayed 100-noun set, error changed from 12.45 to 11.46 and Spearman correlation from 0.807 to 0.832. These sets have appeared during development and the pretrained embeddings were evaluated on SimLex.
+
+Run `npm run tune:nouns` after setup to reproduce the noun fit. Refit the experimental response-frequency model if you need to calibrate its outputs after changing the meaning model.
 
 ## Noun association benchmark
 
@@ -71,10 +77,31 @@ npm run game:benchmark -- --deepseek /tmp/deepseek-predictions.jsonl
 
 The local model scores all 2,000 held-out pairs. The comparison uses the same 1,987 pairs for the game rule, response-frequency model and DeepSeek. The game connection scale and human response percentages have different meanings, so their absolute errors cannot establish which game score feels better.
 
+The following table records the response-frequency experiment before the noun hierarchy and assistant-reference update.
+
 | Scorer | Within-clue ranking accuracy | Mean absolute error |
 | --- | ---: | ---: |
 | Previous game rule | 63.6% | 32.82 percentage points |
 | Experimental response-frequency model | 66.1% | 5.04 percentage points |
 | Local DeepSeek 1.5B | 47.3% | 16.69 percentage points |
 
-The comparison covers 1,707 within-cue ranking decisions. To verify the table using the saved predictions, run `npm run game:benchmark -- --deepseek benchmark/deepseek-test.jsonl`. [DeepSeek predictions](benchmark/deepseek-test.jsonl)
+The comparison covers 1,707 within-cue ranking decisions. To evaluate the current code with the saved DeepSeek predictions, run `npm run game:benchmark -- --deepseek benchmark/deepseek-test.jsonl`. [DeepSeek predictions](benchmark/deepseek-test.jsonl)
+
+
+## Assistant association reference
+
+The reference prompt is “on a scale of 0-100 how associated are the words X and Y”. It interprets association broadly, including synonyms, category relatives, functions and everyday connections. The assistant authored 1,000 individual ratings for 100 cue nouns with 10 targets each. The reference CSV was frozen and checksum-recorded before the game was scored on it. [Reference ratings](benchmark/assistant-association.csv) · [Prompt and provenance](benchmark/assistant-association.json)
+
+The sample is curated and includes many strong links and unrelated controls. Its ratings are subjective assistant judgments. Familiar examples from the conversation are included. These results describe agreement with that reference.
+
+Connection weights are fitted on 681 pairs. Thirty entire cue groups, including cat, dog, rain and teacher, provide 300 reserved pairs. Nineteen reversed copies of reserved pairs are excluded from fitting. Words can appear as targets across groups, so the split tests new cues and pairs rather than entirely unseen vocabulary.
+
+| Assistant-reference evaluation | Previous game | Updated game |
+| --- | ---: | ---: |
+| All 1,000 pairs, mean absolute error | 35.61 | 10.50 |
+| Reserved 300 pairs, mean absolute error | 34.05 | 11.25 |
+| Reserved pairs within 20 points | 33.7% | 85.7% |
+
+The 1,000-pair result includes training observations. The 300-pair result gives the comparison outside connection fitting. The candidate design and the familiar examples were examined during development.
+
+Run `npm run association:fit` to reproduce the connection fit and `npm run association:benchmark` to evaluate it. Run `npm run association:refresh` to regenerate the comparison files. [Per-pair comparison](benchmark/assistant-association-results.csv) · [Evaluation report](benchmark/assistant-association-report.json)

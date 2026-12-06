@@ -1,6 +1,7 @@
 import {readFile,writeFile} from "node:fs/promises";
 import {createModel} from "../dist/similarity.mjs";
 import {predict} from "../dist/combine.mjs";
+import original from "../dist/weights.mjs";
 const read = async path => JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));
 const model = createModel(id=>read("../dist/data/"+id+".json"),id=>read("../dist/data/context/"+id+".json"));
 const rows = await Promise.all((await read("./calibration.json")).map(async ([a,b,target])=>{
@@ -10,11 +11,11 @@ const rows = await Promise.all((await read("./calibration.json")).map(async ([a,
 }));
 const test = rows.slice(0,150);
 const train = rows.slice(150);
-const weights = Object.fromEntries(Object.keys(train[0].signals).map(key=>[key,key==="base"?100:0]));
+const weights = Object.fromEntries(Object.keys(original).map(key=>[key,key==="base"?100:0]));
 function error(rows,original=false){
   let total=0;
   for(const row of rows){
-    const estimate=original || row.source==="glove" ? row.baseScore : predict(row.signals,weights);
+    const estimate=original || row.source==="glove" ? row.baseScore : predict(Object.fromEntries(Object.keys(weights).map(key=>[key,row.signals[key]])),weights);
     total+=Math.abs(Math.max(row.sharedMeaning?92:0,estimate)-row.target);
   }
   return total/rows.length;

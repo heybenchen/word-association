@@ -7,7 +7,7 @@
   },
   "scripts": {
     "setup": "python3 scripts/setup-models.py",
-    "test": "node --check dist/app.mjs && node scripts/test-model.mjs && node scripts/game-benchmark.mjs",
+    "test": "node --check dist/app.mjs && node scripts/test-model.mjs && node scripts/game-benchmark.mjs && node scripts/association-benchmark.mjs",
     "benchmark": "node scripts/test-model.mjs --json",
     "benchmark:refresh": "node scripts/test-model.mjs --write",
     "benchmark:check": "node scripts/test-model.mjs --check-report",
@@ -15,6 +15,10 @@
     "game:sample": "node scripts/sample-game.mjs",
     "game:fit": "node scripts/game-benchmark.mjs --fit",
     "game:benchmark": "node scripts/game-benchmark.mjs",
-    "game:deepseek": "node scripts/deepseek-benchmark.mjs"
+    "game:deepseek": "node scripts/deepseek-benchmark.mjs",
+    "tune:nouns": "node scripts/tune-nouns.mjs",
+    "association:fit": "node scripts/association-benchmark.mjs --fit",
+    "association:benchmark": "node scripts/association-benchmark.mjs",
+    "association:refresh": "node scripts/association-benchmark.mjs --write"
   }
 }

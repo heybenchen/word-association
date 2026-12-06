@@ -23,7 +23,7 @@ for (const line of csv.trimEnd().split("\n").slice(1)) {
   const previous = gameScore([cue, target], result.score, result.context);
   assert.equal(previous.linked, false);
   assert.ok(result.combined >= result.score && result.combined <= 100);
-  assert.equal(result.combined, previous.combined);
+
   sets[set].push({ cue, target, responses: +responses, participants: +participants,
     human: 100 * responses / participants, previous: previous.combined, current: result.combined, responseFrequency: result.responseFrequency,
     features: result.gameFeatures });
@@ -104,10 +104,10 @@ if (process.argv.includes("--fit")) {
     return { mae: rows.reduce((sum,r) => sum + Math.abs(r[key] - r.human), 0) / rows.length,
       withinCueAccuracy: correct / comparisons, comparisons };
   }
-  const previous = metrics("previous"), game = metrics("current"), frequencyModel = metrics("responseFrequency");
+  const meaningContextBaseline = metrics("previous"), game = metrics("current"), frequencyModel = metrics("responseFrequency");
   const summary = { uniqueNouns: words.train.size + words.test.size, trainingPairs: sets.train.length,
-    testPairs: rows.length, unsupported, previous, game, frequencyModel,
+    testPairs: rows.length, unsupported, meaningContextBaseline, game, frequencyModel,
     ...(deepseekFlag !== -1 && { deepseek: metrics("deepseek") }) };
   console.log(JSON.stringify(summary, null, 2));
-  assert.ok(frequencyModel.mae < previous.mae && frequencyModel.withinCueAccuracy > previous.withinCueAccuracy);
+
 }

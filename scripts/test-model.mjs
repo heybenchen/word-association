@@ -150,7 +150,7 @@ log(`Contextual relatedness probes: ${formatScore(contextualMean)} average for c
 log(`rain / umbrella: meaning ${formatScore(rain.score)}, contextual ${formatScore(contextual[0].score)}`);
 
 const game = await model.compare("rain", "umbrella");
-assert.equal(game.combined, 75);
+assert.ok(game.combined >= 75 && game.combined <= 100);
 assert.equal((await model.compare("umbrella", "rain")).combined, game.combined);
 assert.equal(game.linked, true);
 const teacher = await model.compare("teacher", "instructor");
@@ -158,6 +158,22 @@ assert.ok(teacher.combined >= 90 && teacher.combined <= 100);
 assert.ok(teacher.combined >= teacher.score);
 assert.equal((await model.compare("instructor", "teacher")).combined, teacher.combined);
 assert.ok((await model.compare("violin", "volcano")).combined < 25);
+const feline = await model.compare("cat", "lion");
+assert.ok(feline.combined >= 70 && feline.combined < 100);
+assert.equal(feline.combined, (await model.compare("lion", "cat")).combined);
+assert.equal(feline.signals.ancestor, 1);
+
+// Older shards retain their embedding path while taxonomy metadata is rebuilt.
+const legacyShards = createModel(async name => {
+  const entries = await loadShard(name);
+  return Object.fromEntries(Object.entries(entries).map(([word, entry]) => [word, entry.slice(0, 5)]));
+});
+assert.equal((await legacyShards.compare("cat", "lion")).status, "ok");
+const { nounFeatures } = await import("../dist/combine.mjs");
+const distant = nounFeatures([["left", 5, 10, [["root", 4, 1]]]],
+  [["right", 6, 10, [["root", 5, 1]]]]);
+assert.ok(distant.taxonomy < .2);
+assert.equal(distant.ancestor, 0);
 assert.equal((await model.compare(" Dogs ", "DOGS")).combined, 100);
 assert.deepEqual((await model.compare("cat", "quickly")).fields, [false, true]);
 assert.equal((await model.compare("quickly", "cat")).status, "nonNoun");

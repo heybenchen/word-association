@@ -1,0 +1,21 @@
+{
+  "prompt": "on a scale of 0-100 how associated are the words X and Y",
+  "source": "Assistant judgments authored in this conversation, before evaluating the game on these pairs.",
+  "interpretation": "Broad semantic and everyday association, including synonymy, category membership, function, and common context.",
+  "selection": "100 noun cues, each with 10 individually rated targets. Deliberately includes synonyms, functional links, category relatives and unrelated controls.",
+  "pairs": 1000,
+  "sha256": "d0fae12278603fb807979be70d489b62d32e13e38d9ed8a0fc9f68dfcc34cf05",
+  "limitations": [
+    "Subjective assistant judgments.",
+    "Curated sample with many strong links and unrelated controls.",
+    "Known examples from prior conversation are included.",
+    "Reversed pairs can both appear."
+  ],
+  "evaluation": {
+    "trainingPairs": 681,
+    "heldOutPairs": 300,
+    "excludedReversedPairs": 19,
+    "grouping": "30 held-out cue groups. Cat, dog, rain and teacher are always held out. Remaining test cues are selected by SHA-256 of association-v1/ plus the cue.",
+    "caveat": "The design and familiar examples were examined during development. Vocabulary can overlap through targets."
+  }
+}

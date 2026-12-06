@@ -122,10 +122,10 @@
         </article>
         <article class="panel method">
           <h3>Calibrate the meaning score</h3>
-          <p>Weights fitted to human ratings combine embedding scores, definition overlap, synonyms, opposites and noun category links. When the most frequently recorded WordNet sense for each word is the same, the app shows that definition and gives the pair at least 92. The same supported word scores 100.</p>
+          <p>Weights fitted to human ratings combine embedding scores, definition overlap, synonyms, opposites and noun relationships through shared ancestors. When the most frequently recorded WordNet sense for each word is the same, the app shows that definition and gives the pair at least 92. The same supported word scores 100.</p>
         </article>
       </div>
-      <p class="method-note"><strong>Game connection score.</strong> The game combines meaning similarity and contextual relatedness. Familiar pairs on the curated clue list receive at least 75. Close synonyms score highly, and an exact match scores 100.</p><p class="method-note">Both inputs must have a supported English noun sense. Each embedding combines multiple senses of a word, so the score can vary from how similar the words feel in a particular sentence.</p>
+      <p class="method-note"><strong>Game connection score.</strong> The game combines meaning, noun relationships and everyday associations on a 0–100 connection scale. Close synonyms and strongly connected nouns score highly. An exact match scores 100.</p><p class="method-note">Both inputs must have a supported English noun sense. Each embedding combines multiple senses of a word, so the score can vary from how similar the words feel in a particular sentence.</p>
       <p class="method-note">Contextual relatedness uses ConceptNet Numberbatch with the same cosine scale. It captures everyday connections such as <em>rain</em> and <em>umbrella</em>. The tests above compare meaning similarity with human ratings.</p>
     </section>
   </main>

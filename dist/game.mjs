@@ -1,3 +1,4 @@
+import connectionWeights from "./connection-weights.mjs";
 import coefficients from "./game-weights.mjs";
 
 // Log frequency measures how often WordNet tagged the target in a noun sense.
@@ -21,8 +22,19 @@ const clues = {
   mug: ["coffee", "tea"], butter: ["bread"]
 };
 
-export function gameScore([a,b], meaning, context) {
+export function connectionFeatures(meaning, context, glove, taxonomy) {
+  return [1, meaning / 100, (context ?? meaning) / 100, glove / 100,
+    taxonomy?.bestTaxonomy ?? 0, taxonomy?.ancestor ?? 0];
+}
+
+export function connectionScore(values, weights = connectionWeights) {
+  const logOdds = values.reduce((sum, value, index) => sum + value * weights[index], 0);
+  return 100 / (1 + Math.exp(-logOdds));
+}
+
+export function gameScore([a,b], meaning, context, glove = meaning, taxonomy = null) {
   const linked = clues[a]?.includes?.(b) || clues[b]?.includes?.(a);
   const combined = Math.max(meaning, 0.75 * (context ?? 0) + 0.25 * meaning);
-  return { combined: Math.max(combined, linked ? 75 : 0), linked: Boolean(linked) };
+  const association = connectionScore(connectionFeatures(meaning, context, glove, taxonomy));
+  return { combined: Math.max(combined, association, linked ? 75 : 0), linked: Boolean(linked) };
 }
