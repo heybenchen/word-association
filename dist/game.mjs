@@ -32,13 +32,33 @@ export function connectionScore(values, weights = connectionWeights) {
   return 100 / (1 + Math.exp(-logOdds));
 }
 
-export function gameScore([a,b], meaning, context, glove = meaning, taxonomy = null) {
-  const linked = clues[a]?.includes?.(b) || clues[b]?.includes?.(a);
-  const combined = Math.max(meaning, 0.75 * (context ?? 0) + 0.25 * meaning);
+export function gameScore([a, b], meaning, context, glove = meaning, taxonomy = null) {
+  const linked = Boolean(clues[a]?.includes?.(b) || clues[b]?.includes?.(a));
   const association = connectionScore(connectionFeatures(meaning, context, glove, taxonomy));
-  // A strong everyday link raises the score while meaning controls the remaining
-  // distance to 100. Reserve the endpoint for the same normalized noun.
-  const calibrated = 0.35 * meaning + 0.65 * association;
-  const distinctScore = Math.min(99, Math.max(combined, calibrated, linked ? 75 : 0));
-  return { combined: a === b ? 100 : distinctScore, linked: Boolean(linked) };
+  const meaningWeight = 0.35;
+  const associationWeight = 0.65;
+  const meaningContribution = meaningWeight * meaning;
+  const associationContribution = associationWeight * association;
+  const weightedBlend = meaningContribution + associationContribution;
+  const contextBlend = 0.25 * meaning + 0.75 * (context ?? 0);
+  const clueMinimum = linked ? 75 : null;
+  const candidates = [
+    { rule: "weighted", score: weightedBlend },
+    { rule: "meaning", score: meaning },
+    { rule: "context", score: contextBlend },
+    { rule: "clue", score: clueMinimum ?? 0 },
+  ];
+  const winner = candidates.reduce((best, candidate) => candidate.score > best.score ? candidate : best);
+  const identical = a === b;
+  const combined = identical ? 100 : Math.min(99, winner.score);
+  return {
+    combined,
+    linked,
+    breakdown: {
+      meaning, association, context, meaningWeight, associationWeight,
+      meaningContribution, associationContribution, weightedBlend, contextBlend,
+      clueMinimum, highestCandidate: winner.score, winningRule: winner.rule,
+      identical, limitApplied: !identical && winner.score > 99, final: combined,
+    },
+  };
 }

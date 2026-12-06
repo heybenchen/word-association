@@ -15,7 +15,7 @@
       <a href="#compare" class="brand"><span class="brand-mark" aria-hidden="true"></span>Word Distance</a>
       <nav aria-label="Main navigation">
         <a href="#compare">Compare</a>
-        <a href="#test">Model tests</a>
+        <a href="#test">Score comparison</a>
         <a href="#method">How it works</a>
       </nav>
     </div>
@@ -58,7 +58,6 @@
       <div class="result panel" id="result" aria-busy="false">
         <div class="result-header">
           <h2>Game connection score</h2>
-          <span class="model-label" id="model-label">Paragram</span>
         </div>
         <div class="gauge" id="gauge" aria-hidden="true">
           <div class="arc"></div>
@@ -68,35 +67,36 @@
         <div class="result-copy" role="status">
           <p id="result-caption" class="result-caption">Enter two nouns to compare.</p>
           <p id="shared-meaning" class="shared-meaning" hidden><strong>Shared meaning</strong><span id="meaning-text"></span></p>
-          <p id="result-detail" class="result-detail"></p>
-          <p class="relatedness" id="meaning" hidden><strong>Meaning similarity</strong><span id="meaning-score"></span></p>
-          <p id="relatedness" class="relatedness" hidden><strong>Contextual relatedness</strong><span id="relatedness-score"></span></p>
+          <section id="score-breakdown" class="score-breakdown" aria-labelledby="breakdown-title" hidden>
+            <h3 id="breakdown-title">How the score adds up</h3>
+            <dl id="score-calculation"></dl>
+            <p>Calculations use full precision. Displayed values are rounded to one decimal place.</p>
+          </section>
         </div>
       </div>
     </section>
 
     <section class="reading-section" id="test" aria-labelledby="test-title">
       <div class="section-heading">
-        <h2 id="test-title">How the model scored</h2>
-        <p>Compare current game scores with Qwen3-8B across 1,000 noun pairs, or explore the human-rated meaning benchmark.</p>
+        <h2 id="test-title">Compare scores</h2>
+        <p>Current game scores alongside recorded Qwen3-8B ratings for 1,000 noun pairs.</p>
       </div>
       <div class="panel test-panel">
         <div id="sample-results" aria-busy="true">
           <p class="loading" id="test-status" role="status">Loading test results…</p>
           <div id="test-table" hidden>
-            <div id="benchmark-buttons" class="benchmarks" role="group" aria-label="Test set"></div>
             <p id="group-description" class="group-description"></p>
             <div class="benchmark-metrics">
-              <div><span id="error-label">Mean gap from Qwen</span><strong id="new-error"></strong><span id="old-error"></span></div>
-              <div><span id="ranking-label">Median game score</span><strong id="new-ranking"></strong><span id="old-ranking"></span></div>
+              <div><span id="error-label">Mean gap from Qwen</span><strong id="new-error"></strong></div>
+              <div><span id="ranking-label">Median game score</span><strong id="new-ranking"></strong></div>
             </div>
             <fieldset class="benchmark-filter">
               <legend id="rating-range-label">Qwen rating range</legend>
-              <div id="group-buttons" class="groups" role="group" aria-label="Human rating range"></div>
+              <div id="group-buttons" class="groups" role="group" aria-label="Qwen rating range"></div>
             </fieldset>
             <div class="table-wrap">
               <table id="pair-table" aria-label="Game and Qwen scores">
-                <thead><tr><th scope="col">Word pair</th><th id="score-heading-0" class="score-column" scope="col">Game</th><th id="score-heading-1" class="score-column" scope="col">Qwen3-8B</th><th id="score-heading-2" class="score-column" scope="col">Earlier game</th><th scope="col">Compare</th></tr></thead>
+                <thead><tr><th scope="col">Word pair</th><th id="score-heading-0" class="score-column" scope="col">Game</th><th id="score-heading-1" class="score-column" scope="col">Qwen3-8B</th><th scope="col">Compare</th></tr></thead>
                 <tbody id="pair-rows"></tbody>
               </table>
             </div>
@@ -112,21 +112,18 @@
       </div>
       <div class="method-grid">
         <article class="panel method">
-          <h3>Look up the vectors</h3>
-          <p>Counter-fitted Paragram represents each word with 300 numbers. Its training pulls known synonyms closer together and pushes known opposites apart. When either word lacks a Paragram vector, the app uses GloVe if both words have GloVe vectors.</p>
+          <h3>Build the weighted blend</h3>
+          <p>Meaning similarity measures how alike the nouns are. Association strength measures their everyday connection. Multiply meaning by 35% and association by 65%, then add the contributions.</p>
         </article>
         <article class="panel method">
-          <h3>Measure the angle</h3>
-          <p>Cosine similarity divides the vectors’ dot product by the product of their lengths. We multiply positive cosine values by 100 and score negative values as 0.</p>
-          <code>base = 100 × max(0, cosine)</code>
+          <h3>Select the highest candidate</h3>
+          <p>Compare the weighted blend with the meaning score and a context blend of 25% meaning plus 75% contextual relatedness. Known curated clue pairs also receive a minimum of 75.</p>
         </article>
         <article class="panel method">
-          <h3>Calibrate the meaning score</h3>
-          <p>Weights fitted to human ratings combine embedding scores, definition overlap, synonyms, opposites and noun relationships through shared ancestors. When the most frequently recorded WordNet sense for each word is the same, the app shows that definition and gives the pair at least 92. The same supported word scores 100.</p>
+          <h3>Apply the final limit</h3>
+          <p>The largest candidate becomes the game score, with a maximum of 99 for distinct words. The same normalized noun scores 100. The breakdown shows the selected candidate and any limit applied.</p>
         </article>
       </div>
-      <p class="method-note"><strong>Game connection score.</strong> The game combines meaning, noun relationships and everyday associations on a 0–100 connection scale. Close synonyms and strongly connected nouns score highly. An exact match scores 100.</p><p class="method-note">Both inputs must have a supported English noun sense. Each embedding combines multiple senses of a word, so the score can vary from how similar the words feel in a particular sentence.</p>
-      <p class="method-note">Contextual relatedness uses ConceptNet Numberbatch with the same cosine scale. It captures everyday connections such as <em>rain</em> and <em>umbrella</em>. The tests above compare meaning similarity with human ratings.</p>
     </section>
   </main>
 

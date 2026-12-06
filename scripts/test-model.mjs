@@ -1,3 +1,4 @@
+import { gameScore } from "../dist/game.mjs";
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { createModel, cosineSimilarity, formatScore } from "../dist/similarity.mjs";
@@ -223,3 +224,17 @@ if (jsonOutput) {
     relatedness: { contextual, unrelated, contextualMean, unrelatedMean },
   }));
 }
+
+// The exposed score calculation covers every candidate and the identity limit.
+assert.equal(game.breakdown.final, game.combined);
+assert.equal(game.breakdown.meaningContribution + game.breakdown.associationContribution,
+  game.breakdown.weightedBlend);
+assert.equal(game.breakdown.winningRule, "weighted");
+assert.equal(gameScore(["first", "second"], 90, 0, 0,
+  { bestTaxonomy: 1, ancestor: 1 }).breakdown.winningRule, "meaning");
+assert.equal(gameScore(["first", "second"], 0, 100, 0).breakdown.winningRule, "context");
+assert.equal(gameScore(["rain", "umbrella"], 0, 0, 0,
+  { bestTaxonomy: 1, ancestor: 1 }).breakdown.winningRule, "clue");
+assert.equal(gameScore(["first", "second"], 100, 100).breakdown.limitApplied, true);
+assert.equal(gameScore(["same", "same"], 100, 100).breakdown.identical, true);
+assert.equal(gameScore(["constructor", "builder"], 50, 50).linked, false);

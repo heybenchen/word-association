@@ -102,18 +102,18 @@ if (process.argv.includes("--site")) {
     pairs: rows.filter(row => Math.min(4, Math.floor(row.llm / 20)) === index)
       .sort((a, b) => a.first.localeCompare(b.first) || a.second.localeCompare(b.second))
       .map(row => ({ words: [row.first, row.second], score: row.corrected,
-        reference: row.llm, oldScore: row.previous })),
+        reference: row.llm })),
   }));
-  const gap = key => average(rows.map(row => Math.abs(row[key] - row.llm))).toFixed(1);
+  const gap = average(rows.map(row => Math.abs(row.corrected - row.llm))).toFixed(1);
   const set = {
     name: "Game vs Qwen · 1,000 pairs",
-    description: "Current game scores and recorded Qwen3-8B ratings for 1,000 noun pairs. Earlier game shows the scores before the endpoint correction.",
-    columnLabels: ["Game", "Qwen3-8B", "Earlier game"],
+    description: "Current game scores and recorded Qwen3-8B ratings for 1,000 noun pairs.",
+    columnLabels: ["Game", "Qwen3-8B"],
     rangeLabel: "Qwen rating range",
     note: "Qwen3-8B answered “on a scale of 0-100 how associated are the words X and Y”, with a number-only output instruction. These are model judgments. Only identical normalized nouns earn 100 in the game.",
     metricDisplays: [
-      { label: "Mean gap from Qwen", value: gap("corrected") + " pts", previous: "Earlier game " + gap("previous") + " pts" },
-      { label: "Median game score", value: summary.all.corrected.median.toFixed(1), previous: "Earlier game " + summary.all.previous.median.toFixed(1) },
+      { label: "Mean gap from Qwen", value: gap + " pts" },
+      { label: "Median game score", value: summary.all.corrected.median.toFixed(1) },
     ],
     groups,
   };
