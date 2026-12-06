@@ -154,12 +154,13 @@ assert.ok(game.combined >= 75 && game.combined <= 100);
 assert.equal((await model.compare("umbrella", "rain")).combined, game.combined);
 assert.equal(game.linked, true);
 const teacher = await model.compare("teacher", "instructor");
-assert.ok(teacher.combined >= 90 && teacher.combined <= 100);
+assert.ok(teacher.combined >= 90 && teacher.combined < 99.95);
 assert.ok(teacher.combined >= teacher.score);
 assert.equal((await model.compare("instructor", "teacher")).combined, teacher.combined);
 assert.ok((await model.compare("violin", "volcano")).combined < 25);
 const feline = await model.compare("cat", "lion");
-assert.ok(feline.combined >= 70 && feline.combined < 100);
+assert.ok(feline.combined >= 70 && feline.combined <= 85);
+assert.ok(game.combined >= 75 && game.combined <= 85);
 assert.equal(feline.combined, (await model.compare("lion", "cat")).combined);
 assert.equal(feline.signals.ancestor, 1);
 

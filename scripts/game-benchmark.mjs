@@ -22,7 +22,7 @@ for (const line of csv.trimEnd().split("\n").slice(1)) {
   }
   const previous = gameScore([cue, target], result.score, result.context);
   assert.equal(previous.linked, false);
-  assert.ok(result.combined >= result.score && result.combined <= 100);
+  assert.ok(result.combined >= Math.min(99, result.score) && result.combined <= 99);
 
   sets[set].push({ cue, target, responses: +responses, participants: +participants,
     human: 100 * responses / participants, previous: previous.combined, current: result.combined, responseFrequency: result.responseFrequency,

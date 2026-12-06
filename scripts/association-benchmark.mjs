@@ -32,6 +32,7 @@ const rows = [];
 for (const row of sample) {
   const result = await model.compare(...row.words);
   assert.equal(result.status, "ok", row.words.join("/"));
+  assert.ok(result.combined < 99.95, "Distinct nouns must not display 100: " + row.words.join("/"));
   const signals = Object.fromEntries(Object.keys(legacyWeights).map(key => [key, result.signals[key]]));
   const oldMeaning = Math.max(result.sharedMeaning ? 92 : 0,
     result.source === "paragram" ? predict(signals, legacyWeights) : result.baseScore);

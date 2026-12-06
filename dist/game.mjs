@@ -36,5 +36,9 @@ export function gameScore([a,b], meaning, context, glove = meaning, taxonomy = n
   const linked = clues[a]?.includes?.(b) || clues[b]?.includes?.(a);
   const combined = Math.max(meaning, 0.75 * (context ?? 0) + 0.25 * meaning);
   const association = connectionScore(connectionFeatures(meaning, context, glove, taxonomy));
-  return { combined: Math.max(combined, association, linked ? 75 : 0), linked: Boolean(linked) };
+  // A strong everyday link raises the score while meaning controls the remaining
+  // distance to 100. Reserve the endpoint for the same normalized noun.
+  const calibrated = 0.35 * meaning + 0.65 * association;
+  const distinctScore = Math.min(99, Math.max(combined, calibrated, linked ? 75 : 0));
+  return { combined: a === b ? 100 : distinctScore, linked: Boolean(linked) };
 }

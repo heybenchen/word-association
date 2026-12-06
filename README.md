@@ -42,7 +42,9 @@ Run `npm run tune` to refit the meaning weights, then `npm run benchmark:refresh
 
 The fitted model combines three vector scores with WordNet relations and definition token overlap for up to three senses. The primary synonym minimum still applies. GloVe-only pairs retain their fallback.
 
-The game connection score combines a calibrated association estimate with the earlier meaning/context blend. It takes their maximum and preserves the curated clue minimum of 75. Exact matches score 100. The fitted association estimate uses meaning, Numberbatch relatedness, GloVe similarity and noun hierarchy features. Scores are symmetric.
+The game connection score blends 35% meaning similarity with 65% calibrated association. The earlier meaning/context blend and curated clue minimum of 75 also provide lower bounds. The 35/65 balance is a game design choice that leaves room below 100 for strong everyday connections. Only the same normalized noun earns 100. Distinct nouns are limited to 99, including when formatting to one decimal place. The fitted association signal uses meaning, Numberbatch relatedness, GloVe similarity and noun hierarchy features. Scores are symmetric.
+
+Before this correction, the raw association sigmoid rounded 235 of the 1,000 distinct reference pairs to 100. The corrected blend gives cat/lion 76.6, rain/umbrella 75.9 and teacher/instructor 97.2. It preserves 100 for cat/cat.
 
 Noun meanings also use a dedicated fit that includes every WordNet noun sense, complete hypernym paths, Wu–Palmer common-ancestor similarity, and ancestor/descendant relationships. Usage counts weight secondary senses. The earlier embedding fit handles shards without the new metadata. Run setup again when upgrading.
 
@@ -98,11 +100,11 @@ Connection weights are fitted on 681 pairs. Thirty entire cue groups, including 
 
 | Assistant-reference evaluation | Previous game | Updated game |
 | --- | ---: | ---: |
-| All 1,000 pairs, mean absolute error | 35.61 | 10.50 |
-| Reserved 300 pairs, mean absolute error | 34.05 | 11.25 |
-| Reserved pairs within 20 points | 33.7% | 85.7% |
+| All 1,000 pairs, mean absolute error | 35.61 | 16.01 |
+| Reserved 300 pairs, mean absolute error | 34.05 | 15.63 |
+| Reserved pairs within 20 points | 33.7% | 78.3% |
 
-The 1,000-pair result includes training observations. The 300-pair result gives the comparison outside connection fitting. The candidate design and the familiar examples were examined during development.
+The reference contains many functional associations rated 95–99. The endpoint correction lowers those game scores, increasing disagreement with this earlier reference. The 1,000-pair result includes training observations. The 300-pair result gives the comparison outside connection fitting. The candidate design and the familiar examples were examined during development.
 
 Run `npm run association:fit` to reproduce the connection fit and `npm run association:benchmark` to evaluate it. Run `npm run association:refresh` to regenerate the comparison files. [Per-pair comparison](benchmark/assistant-association-results.csv) · [Evaluation report](benchmark/assistant-association-report.json)
 
