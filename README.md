@@ -1,6 +1,6 @@
 # Word Distance
 
-A noun association game. Enter two nouns to see their game connection score, meaning similarity and contextual relatedness. All three scores are calculated in the browser.
+Word Distance is a noun association game. Enter two nouns to see their game connection score, meaning similarity and contextual relatedness. All three scores are calculated in the browser.
 
 ## Run locally
 
@@ -110,7 +110,7 @@ Run `npm run association:fit` to reproduce the connection fit and `npm run assoc
 
 ## Deployment
 
-Vercel builds with Node.js 24 and deploys the `main` branch of `heybenchen/word-association` to production and creates previews for other branches. The root-level `vercel.json` sets the build command and publishes `dist`. The build downloads checksum-verified model inputs, generates the browser shards and benchmark data, and runs the test suite. The initial build downloads about 450 MB.
+Vercel builds with Node.js 24 and deploys the `main` branch of the connected GitHub repository to production at <https://worddistance.vercel.app> and creates previews for other branches. The root-level `vercel.json` sets the build command and publishes `dist`. The build downloads checksum-verified model inputs, generates the browser shards and benchmark data, and runs the test suite. The initial build downloads about 450 MB.
 
 ## Direct local LLM association comparison
 

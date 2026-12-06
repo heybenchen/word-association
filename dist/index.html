@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7fb">
   <meta name="description" content="Compare two English nouns with open Paragram word embeddings and WordNet.">
-  <title>Word Distance — English word similarity</title>
+  <title>Word Distance</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
 </head>
@@ -37,12 +37,12 @@
           <div class="fields">
             <div class="field">
               <label for="first">First noun</label>
-              <input id="first" name="first" value="umbrella" placeholder="e.g. umbrella" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+              <input id="first" name="first" placeholder="umbrella" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
             </div>
             <button class="swap" type="button" id="swap" aria-label="Swap the two words" title="Swap words"><span aria-hidden="true">⇄</span></button>
             <div class="field">
               <label for="second">Second noun</label>
-              <input id="second" name="second" value="rain" placeholder="e.g. rain" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+              <input id="second" name="second" placeholder="rain" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
             </div>
           </div>
           <button class="primary" type="submit">Compare words</button>
@@ -55,7 +55,7 @@
         </div>
       </div>
 
-      <div class="result panel" id="result" aria-busy="true">
+      <div class="result panel" id="result" aria-busy="false">
         <div class="result-header">
           <h2>Game connection score</h2>
           <span class="model-label" id="model-label">Paragram</span>
@@ -66,7 +66,7 @@
           <div class="scale"><span>0</span><span>100</span></div>
         </div>
         <div class="result-copy" role="status">
-          <p id="result-caption" class="result-caption">Loading the example comparison…</p>
+          <p id="result-caption" class="result-caption">Enter two nouns to compare.</p>
           <p id="shared-meaning" class="shared-meaning" hidden><strong>Shared meaning</strong><span id="meaning-text"></span></p>
           <p id="result-detail" class="result-detail"></p>
           <p class="relatedness" id="meaning" hidden><strong>Meaning similarity</strong><span id="meaning-score"></span></p>

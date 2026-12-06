@@ -225,5 +225,5 @@ async function loadSample() {
   }
 }
 
-void compare();
+displayScore(null, "Enter two nouns to compare.");
 void loadSample();
