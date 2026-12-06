@@ -1,4 +1,5 @@
-import { features, predict, gameScore } from "./combine.mjs";
+import { features, predict } from "./combine.mjs";
+import { gameFeatures, scoreResponseFrequency, gameScore } from "./game.mjs";
 const validWord = /^[a-z]+(?:[-'][a-z]+)*$/;
 const sharedSenseFloor = 92;
 
@@ -41,7 +42,7 @@ export function createModel(loadShard, loadContextShard) {
   const entryFor = createLookup(loadShard);
   const contextFor = loadContextShard && createLookup(loadContextShard);
 
-  async function compare(first, second, { baseline = false } = {}) {
+  async function evaluate(first, second, baseline, nounsOnly) {
     const words = [first, second].map(normalizeWord);
     if (words.some((word) => word === null)) {
       return { status: "invalid", fields: words.map((word) => word === null) };
@@ -50,6 +51,10 @@ export function createModel(loadShard, loadContextShard) {
     const [a, b] = await Promise.all(words.map(entryFor));
     if (!a || !b) return { status: "missing", fields: [!a, !b], words };
 
+    if (nounsOnly) {
+      const fields = [a, b].map(entry => !Number.isFinite(entry[4]));
+      if (fields.some(Boolean)) return { status: "nonNoun", fields, words };
+    }
     const [paragramA, gloveA, primarySenseA] = a;
     const [paragramB, gloveB, primarySenseB] = b;
     const sameWord = words[0] === words[1];
@@ -68,8 +73,11 @@ export function createModel(loadShard, loadContextShard) {
     const signals = features(a[3] ?? [], b[3] ?? [], similarity.score, context ?? similarity.score, glove);
     let score = useParagram && !sameWord ? predict(signals) : similarity.score;
     if (sharedMeaning) score = Math.max(sharedSenseFloor, score);
+    const inputs = nounsOnly ? gameFeatures(score, context, glove, b[4]) : null;
     return { status: "ok", words, source, cosine: similarity.cosine, baseScore: similarity.score,
-      score, sharedMeaning, signals, context, ...gameScore(words, score, context) };
+      score, sharedMeaning, signals, context,
+      ...(nounsOnly && { gameFeatures: inputs, responseFrequency: scoreResponseFrequency(inputs),
+        ...gameScore(words, score, context) }) };
   }
 
   async function relatedness(first, second) {
@@ -80,7 +88,11 @@ export function createModel(loadShard, loadContextShard) {
     return calculateSimilarity(a, b, words[0] === words[1]).score;
   }
 
-  return { compare, relatedness };
+  return {
+    compare: (first, second) => evaluate(first, second, false, true),
+    compareMeaning: (first, second, { baseline = false } = {}) => evaluate(first, second, baseline, false),
+    relatedness,
+  };
 }
 
 export function cosineSimilarity(a, b) {

@@ -26,11 +26,29 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
             terms = sorted(set(re.findall("[a-z]{4,}",gloss.split('; "')[0].lower())) - set("that with from this have into which used something someone especially usually often other".split()))
             graph[key] = (names,parents,terms)
     senses = defaultdict(list)
+    noun_counts = defaultdict(int)
+    plural_bases = defaultdict(set)
+    for raw in archive.open("wordnet/noun.exc"):
+        plural, *bases = raw.decode().split()
+        plural_bases[plural].update(bases)
     for raw in archive.open("wordnet/index.sense"):
         token, offset, rank, count = raw.decode().split()
         word, kind = token.split("%",1)
+        if kind.startswith("1:"):
+            noun_counts[word] += int(count)
         if int(rank) <= 2:
             senses[word].append((-int(count),int(rank),"nvar a".replace(" ","")[int(kind[0])-1]+offset))
+# Regular plural spellings and WordNet's exceptional forms. Only accept forms
+# with their own embedding. Prefer the count for an explicitly indexed noun.
+for lemma in noun_counts:
+    if lemma.endswith(("s", "x", "z", "ch", "sh")):
+        plural = lemma + "es"
+    elif len(lemma) > 1 and lemma.endswith("y") and lemma[-2] not in "aeiou":
+        plural = lemma[:-1] + "ies"
+    else:
+        plural = lemma + "s"
+    plural_bases[plural].add(lemma)
+
 for path in data.glob("?[0-3].json"):
     shard = json.loads(path.read_text())
     for word, entry in shard.items():
@@ -38,7 +56,11 @@ for path in data.glob("?[0-3].json"):
         for _,rank,key in sorted(senses[word])[:3]:
             names,parents,terms = graph[key]
             features.append([key,parents,sorted(opposites[key]),terms])
-        entry[3:] = [features]
+        count = noun_counts.get(word)
+        if count is None:
+            count = max((noun_counts[base] for base in plural_bases.get(word, ())
+                         if base in noun_counts), default=None)
+        entry[3:] = [features, count]
     path.write_text(json.dumps(shard,separators=(",",":"))+"\n")
 
 def pair(words):

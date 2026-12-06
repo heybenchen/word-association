@@ -63,15 +63,13 @@ for (const [index, set] of sets.entries()) {
       words.forEach((word) => vocabulary.add(word));
       positions[pos] = (positions[pos] ?? 0) + 1;
 
-      const result = await model.compare(...words);
-      const reverse = await model.compare(...words.toReversed());
-      const baseline = await model.compare(...words, { baseline: true });
+      const result = await model.compareMeaning(...words);
+      const reverse = await model.compareMeaning(...words.toReversed());
+      const baseline = await model.compareMeaning(...words, { baseline: true });
       assert.equal(result.status, "ok", words.join(" / "));
       assert.equal(baseline.status, "ok");
       assert.ok(Number.isFinite(result.score) && result.score >= 0 && result.score <= 100);
       assert.equal(result.score, reverse.score);
-      assert.equal(result.combined, reverse.combined);
-      assert.ok(result.combined >= result.score && result.combined <= 100);
       assert.equal(result.sharedMeaning, reverse.sharedMeaning);
       evaluated.push({
         ...pair, score: result.score, rawScore: result.baseScore, oldScore: baseline.score,
@@ -99,20 +97,20 @@ for (const [index, set] of sets.entries()) {
 }
 assert.equal(distinct.size, 200);
 
-for (const word of vocabulary) assert.equal((await model.compare(word, word.toUpperCase())).score, 100);
+for (const word of vocabulary) assert.equal((await model.compareMeaning(word, word.toUpperCase())).score, 100);
 
-const synonyms = await model.compare("  difficult ", "HARD");
+const synonyms = await model.compareMeaning("  difficult ", "HARD");
 assert.equal(synonyms.source, "paragram");
 assert.ok(synonyms.score >= 90 && synonyms.score <= 95);
 assert.ok(synonyms.baseScore < synonyms.score);
 assert.match(synonyms.sharedMeaning, /effort/);
-assert.ok((await model.compare("hot", "cold")).score < 20);
-assert.equal((await model.compare("dogs", "cats")).status, "ok");
-assert.equal((await model.compare("東京", "sea")).status, "invalid");
-assert.equal((await model.compare("two words", "sea")).status, "invalid");
-assert.equal((await model.compare("", "sea")).status, "invalid");
-assert.equal((await model.compare("bonjour", "sea")).status, "missing");
-assert.equal((await model.compare("zzzzfoobar", "zzzzfoobar")).status, "missing");
+assert.ok((await model.compareMeaning("hot", "cold")).score < 20);
+assert.equal((await model.compareMeaning("dogs", "cats")).status, "ok");
+assert.equal((await model.compareMeaning("東京", "sea")).status, "invalid");
+assert.equal((await model.compareMeaning("two words", "sea")).status, "invalid");
+assert.equal((await model.compareMeaning("", "sea")).status, "invalid");
+assert.equal((await model.compareMeaning("bonjour", "sea")).status, "missing");
+assert.equal((await model.compareMeaning("zzzzfoobar", "zzzzfoobar")).status, "missing");
 assert.equal(cosineSimilarity([1, 0], [-1, 0]), -1);
 assert.equal(cosineSimilarity([1, 0], [0, 1]), 0);
 assert.equal(cosineSimilarity([5, 0], [1, 0]), 1);
@@ -144,14 +142,26 @@ assert.equal(await model.relatedness("zzzzfoobar", "sea"), null);
 assert.equal(await model.relatedness("rain", "RAIN"), 100);
 const contextualMean = mean(contextual.map(({ score }) => score));
 const unrelatedMean = mean(unrelated.map(({ score }) => score));
-const rain = await model.compare("rain", "umbrella");
+const rain = await model.compareMeaning("rain", "umbrella");
 assert.ok(contextual[0].score >= 35 && contextual[0].score > rain.baseScore + 20);
 assert.ok(rain.score < contextual[0].score);
-assert.equal(rain.combined, 75);
-assert.equal((await model.compare("umbrella","rain")).combined, rain.combined);
 assert.ok(contextualMean > unrelatedMean + 20);
 log(`Contextual relatedness probes: ${formatScore(contextualMean)} average for connected pairs, ${formatScore(unrelatedMean)} for unrelated pairs`);
 log(`rain / umbrella: meaning ${formatScore(rain.score)}, contextual ${formatScore(contextual[0].score)}`);
+
+const game = await model.compare("rain", "umbrella");
+assert.equal(game.combined, 75);
+assert.equal((await model.compare("umbrella", "rain")).combined, game.combined);
+assert.equal(game.linked, true);
+const teacher = await model.compare("teacher", "instructor");
+assert.ok(teacher.combined >= 90 && teacher.combined <= 100);
+assert.ok(teacher.combined >= teacher.score);
+assert.equal((await model.compare("instructor", "teacher")).combined, teacher.combined);
+assert.ok((await model.compare("violin", "volcano")).combined < 25);
+assert.equal((await model.compare(" Dogs ", "DOGS")).combined, 100);
+assert.deepEqual((await model.compare("cat", "quickly")).fields, [false, true]);
+assert.equal((await model.compare("quickly", "cat")).status, "nonNoun");
+assert.equal((await model.compare("quickly", "cat")).combined, undefined);
 
 const encode = (byte) => btoa(String.fromCharCode(byte));
 const fallbackModel = createModel(() => ({
@@ -159,9 +169,9 @@ const fallbackModel = createModel(() => ({
   second: [null, encode(127), null],
   third: [encode(129), null, null],
 }));
-assert.equal((await fallbackModel.compare("first", "second")).source, "glove");
-assert.equal((await fallbackModel.compare("first", "second")).score, 0);
-assert.equal((await fallbackModel.compare("second", "third")).status, "incompatible");
+assert.equal((await fallbackModel.compareMeaning("first", "second")).source, "glove");
+assert.equal((await fallbackModel.compareMeaning("first", "second")).score, 0);
+assert.equal((await fallbackModel.compareMeaning("second", "third")).status, "incompatible");
 
 let attempts = 0;
 const flakyModel = createModel(async (shard) => {
@@ -169,15 +179,15 @@ const flakyModel = createModel(async (shard) => {
   if (attempts === 1) throw new Error("temporary");
   return loadShard(shard);
 });
-await assert.rejects(flakyModel.compare("ocean", "ocean"), /temporary/);
-assert.equal((await flakyModel.compare("ocean", "ocean")).score, 100);
+await assert.rejects(flakyModel.compareMeaning("ocean", "ocean"), /temporary/);
+assert.equal((await flakyModel.compareMeaning("ocean", "ocean")).score, 100);
 
 for (const words of [
   ["hard", "difficult"], ["hard", "easy"], ["hot", "cold"], ["dog", "cat"], ["sea", "ocean"],
   ["teacher", "instructor"], ["motor", "engine"], ["car", "horn"], ["cat", "lion"],
 ]) {
-  const result = await model.compare(...words);
-  const baseline = await model.compare(...words, { baseline: true });
+  const result = await model.compareMeaning(...words);
+  const baseline = await model.compareMeaning(...words, { baseline: true });
   const pair = evaluatedSets.flatMap((set) => set.groups.flatMap((group) => group.pairs))
     .find((pair) => pair.words.join() === words.join());
   const human = pair ? `, human ${formatScore(pair.human)}` : "";

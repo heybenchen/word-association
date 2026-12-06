@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7fb">
-  <meta name="description" content="Compare two English words with open Paragram word embeddings and WordNet.">
+  <meta name="description" content="Compare two English nouns with open Paragram word embeddings and WordNet.">
   <title>Word Distance — English word similarity</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
@@ -24,25 +24,25 @@
   <main id="compare" class="container">
     <section class="intro" aria-labelledby="page-title">
       <div class="intro-label"><span aria-hidden="true">EN</span> English word similarity</div>
-      <h1 id="page-title">How close are<br class="mobile-break"> two words?</h1>
-      <p>Compare the meanings of two English words on a 0–100 scale using an open model and WordNet.</p>
+      <h1 id="page-title">How close are<br class="mobile-break"> two nouns?</h1>
+      <p>Compare two nouns by their meaning and everyday connections.</p>
     </section>
 
     <section class="comparison" aria-label="Word comparison">
       <div class="entry panel">
         <h2>Compare words</h2>
-        <p class="panel-description">Enter one English word in each field.</p>
+        <p class="panel-description">Enter one English noun in each field.</p>
 
         <form id="comparison-form" novalidate>
           <div class="fields">
             <div class="field">
-              <label for="first">First word</label>
-              <input id="first" name="first" value="difficult" placeholder="e.g. difficult" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+              <label for="first">First noun</label>
+              <input id="first" name="first" value="umbrella" placeholder="e.g. umbrella" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
             </div>
             <button class="swap" type="button" id="swap" aria-label="Swap the two words" title="Swap words"><span aria-hidden="true">⇄</span></button>
             <div class="field">
-              <label for="second">Second word</label>
-              <input id="second" name="second" value="hard" placeholder="e.g. hard" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+              <label for="second">Second noun</label>
+              <input id="second" name="second" value="rain" placeholder="e.g. rain" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
             </div>
           </div>
           <button class="primary" type="submit">Compare words</button>
@@ -57,7 +57,7 @@
 
       <div class="result panel" id="result" aria-busy="true">
         <div class="result-header">
-          <h2>Meaning similarity</h2>
+          <h2>Game connection score</h2>
           <span class="model-label" id="model-label">Paragram</span>
         </div>
         <div class="gauge" id="gauge" aria-hidden="true">
@@ -69,7 +69,8 @@
           <p id="result-caption" class="result-caption">Loading the example comparison…</p>
           <p id="shared-meaning" class="shared-meaning" hidden><strong>Shared meaning</strong><span id="meaning-text"></span></p>
           <p id="result-detail" class="result-detail"></p>
-          <p class="relatedness" id="game" hidden><strong>Combined game score</strong><span id="combined"></span></p><p id="clue" class="result-detail" hidden>These words share a curated clue link.</p><p id="relatedness" class="relatedness" hidden><strong>Contextual relatedness</strong><span id="relatedness-score"></span></p>
+          <p class="relatedness" id="meaning" hidden><strong>Meaning similarity</strong><span id="meaning-score"></span></p>
+          <p id="relatedness" class="relatedness" hidden><strong>Contextual relatedness</strong><span id="relatedness-score"></span></p>
         </div>
       </div>
     </section>
@@ -77,7 +78,7 @@
     <section class="reading-section" id="test" aria-labelledby="test-title">
       <div class="section-heading">
         <h2 id="test-title">How the model scored</h2>
-        <p>Compare the app’s scores with human ratings across 100 mixed word pairs and 100 additional noun pairs.</p>
+        <p>Compare the app’s meaning similarity scores with human ratings across 100 noun pairs.</p>
       </div>
       <div class="panel test-panel">
         <div id="sample-results" aria-busy="true">
@@ -124,7 +125,7 @@
           <p>Weights fitted to human ratings combine embedding scores, definition overlap, synonyms, opposites and noun category links. When the most frequently recorded WordNet sense for each word is the same, the app shows that definition and gives the pair at least 92. The same supported word scores 100.</p>
         </article>
       </div>
-      <p class="method-note"><strong>Combined game score.</strong> Inspired by Hidden Word, this takes the higher of meaning similarity and a blend of 75% relatedness with 25% meaning similarity. A small curated English clue list gives linked pairs at least 75. These are our own game rules. Only meaning similarity is calibrated against human ratings.</p><p class="method-note">The app accepts single English words in its vocabulary. Each embedding combines multiple senses of a word, so the score can vary from how similar the words feel in a particular sentence.</p>
+      <p class="method-note"><strong>Game connection score.</strong> The game combines meaning similarity and contextual relatedness. Familiar pairs on the curated clue list receive at least 75. Close synonyms score highly, and an exact match scores 100.</p><p class="method-note">Both inputs must have a supported English noun sense. Each embedding combines multiple senses of a word, so the score can vary from how similar the words feel in a particular sentence.</p>
       <p class="method-note">Contextual relatedness uses ConceptNet Numberbatch with the same cosine scale. It captures everyday connections such as <em>rain</em> and <em>umbrella</em>. The tests above compare meaning similarity with human ratings.</p>
     </section>
   </main>

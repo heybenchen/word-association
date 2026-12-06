@@ -4,7 +4,7 @@ import {predict} from "../dist/combine.mjs";
 const read = async path => JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));
 const model = createModel(id=>read("../dist/data/"+id+".json"),id=>read("../dist/data/context/"+id+".json"));
 const rows = await Promise.all((await read("./calibration.json")).map(async ([a,b,target])=>{
-  const result = await model.compare(a,b);
+  const result = await model.compareMeaning(a,b);
   if(result.status !== "ok") throw Error(a+" "+b);
   return {...result,target};
 }));

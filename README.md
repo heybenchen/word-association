@@ -1,12 +1,12 @@
 # Word Distance
 
-A static app that compares two English words. It shows meaning similarity and contextual relatedness out of 100. Both scores are calculated in the browser with open models.
+A noun association game. Enter two nouns to see their game connection score, meaning similarity and contextual relatedness. All three scores are calculated in the browser.
 
 ## Run locally
 
-Use Node.js 22 or later and Python 3.11 or later. Run `npm run setup` if the model files in `dist/data` are missing. Setup downloads and verifies about 450 MB of upstream inputs once, then packages the English vocabulary and regenerates the displayed benchmark. No npm dependencies are required.
+Use Node.js 22 or later and Python 3.11 or later. Run `npm run setup` on first use or when upgrading from the mixed-word game. This generates model shards with noun metadata. Setup downloads and verifies about 450 MB of upstream inputs once, then packages the English vocabulary and regenerates the displayed benchmark. No npm dependencies are required.
 
-Serve `dist` with `python3 -m http.server 8000 --directory dist` and open <http://localhost:8000> to use the UI.
+Serve `dist` with `python3 -m http.server 3000 --directory dist` and open <http://localhost:3000> to use the UI.
 
 ## Run tests without a browser
 
@@ -17,16 +17,16 @@ Serve `dist` with `python3 -m http.server 8000 --directory dist` and open <http:
 | `npm run benchmark:refresh` | Regenerates the results shown in the app. |
 | `npm run benchmark:check` | Verifies the checked-in app results match the current scoring code. |
 
-The suite imports `dist/similarity.mjs`, the same module as the app, and reads the shipped model files from disk. It scores 100 mixed SimLex-999 pairs (40 nouns, 30 verbs, and 30 adjectives), 100 additional noun pairs, and 20 illustrative contextual-relatedness probes. Both meaning test sets contain 20 pairs from each of five human-rating bands. They include a few explicit examples and use a stable hash to sample the rest without looking at model scores. `scripts/prepare-benchmark.py` records the sampling procedure. The two sets are disjoint. Paragram was previously evaluated on SimLex-999, so these comparisons are benchmark results. Human ratings were multiplied by 10 and treated as a reference on the app’s 0–100 scale.
+The suite imports `dist/similarity.mjs`, the same module as the app, and reads the shipped model files from disk. It scores 100 mixed SimLex-999 pairs (40 nouns, 30 verbs, and 30 adjectives), 100 additional noun pairs, and 20 illustrative contextual-relatedness probes. Both offline meaning test sets contain 20 pairs from each of five human-rating bands. They include a few explicit examples and use a stable hash to sample the rest without looking at model scores. `scripts/prepare-benchmark.py` records the sampling procedure. The two sets are disjoint. Paragram was previously evaluated on SimLex-999, so these comparisons are benchmark results. Human ratings were multiplied by 10 and treated as a reference on the app’s 0–100 scale.
 
 ## Scoring
 
-Both scores start with cosine similarity between two embeddings. They use `100 × max(0, cosine)` and display one decimal place. Word vectors are quantized to 8-bit with a per-vector scale. Scaling cancels in the cosine formula, although rounding can slightly change the result.
+Meaning similarity and contextual relatedness start with cosine similarity between two embeddings. They use `100 × max(0, cosine)` and display one decimal place. Word vectors are quantized to 8-bit with a per-vector scale. Scaling cancels in the cosine formula, although rounding can slightly change the result.
 
 - **Meaning similarity.** Use counter-fitted Paragram (300 dimensions) for words with vectors in that model. If either word lacks a Paragram vector, use GloVe (50 dimensions) when both words have GloVe vectors. WordNet assigns a minimum of 92 when the two words share the same uniquely most-attested sense. This is an explicit scoring rule rather than a probability. Identical supported words score 100.
 - **Contextual relatedness.** Use English ConceptNet Numberbatch 19.08 (300 dimensions) to capture everyday associations. Relatedness is unavailable when either word lacks a Numberbatch vector. This score uses its own embeddings and does not alter the meaning score.
 
-The supported vocabulary draws from WordNet and common English function words. WordNet’s Morphy rules and exception lists admit inflections with their own model vectors. The app accepts one case-insensitive word per field. Some spellings appear in multiple languages.
+The game accepts single English words with a WordNet noun sense, including supported plural forms with their own vectors. Words such as *paint* qualify through their noun sense. The offline meaning benchmark also includes verbs and adjectives.
 
 ## Sources
 
@@ -38,6 +38,43 @@ The supported vocabulary draws from WordNet and common English function words. W
 
 ## Calibration and game scoring
 
-Run `npm run tune` to refit the meaning weights, then `npm run benchmark:refresh` and `npm test`. The deterministic coordinate search minimizes mean absolute error on 648 SimLex pairs. It reserves 150 pairs for evaluation and excludes both displayed sets. Reversed duplicates are collapsed. These splits test the calibration layer only. The original embeddings were developed using SimLex.
+Run `npm run tune` to refit the meaning weights, then `npm run benchmark:refresh` and `npm test`. The deterministic coordinate search minimizes mean absolute error on 648 SimLex pairs. It reserves 150 pairs for evaluation and excludes both legacy meaning sets. Reversed duplicates are collapsed. These splits test the calibration layer only. The original embeddings were developed using SimLex.
 
-The fitted model combines three vector scores with WordNet relations and definition token overlap for up to three senses. The primary synonym minimum still applies. GloVe-only pairs retain their fallback. The independent game heuristic in dist/combine.mjs combines meaning and association with editable English clue links. Its weights and thresholds are local design choices inspired by the [Hidden Word description](https://www.puzzlthink.com/en/hidden-word).
+The fitted model combines three vector scores with WordNet relations and definition token overlap for up to three senses. The primary synonym minimum still applies. GloVe-only pairs retain their fallback.
+
+The game connection score uses the original rule `max(meaning, 0.25 × meaning + 0.75 × relatedness)`. A curated clue link gives a pair at least 75. The score is symmetric and always at least as high as meaning similarity. For example, umbrella/rain scores 75 and teacher/instructor scores 92.
+
+## Noun association benchmark
+
+The experimental response-frequency model estimates how often a person gives the target as their first response to the clue. It uses a logistic fit of meaning similarity, contextual relatedness, GloVe similarity and the target’s WordNet noun tag count. Its output is available as `responseFrequency` for offline evaluation. The displayed game score uses the connection rule above. Low error on response frequency measures a different objective from intuitive connection strength.
+
+The benchmark contains 10,000 directed noun pairs across 3,252 distinct words. Each row records how many people saw the cue and how many gave the target as their first response. The source is Nelson, McEvoy and Schreiber’s University of South Florida free association norms. [Benchmark CSV](benchmark/usf-nouns.csv) · [Dataset mirror and citation](https://github.com/teonbrooks/free_association/tree/ae69057740258e9514f7fac9681976151b601e41)
+
+The sampler uses USF’s noun tags for both words and drops exact matches, duplicates and pairs from the old curated clue list. It assigns words to partitions by SHA-256 and drops pairs that cross partitions. It then picks 8,000 training pairs and 2,000 test pairs by pair hash. Both words in each test pair are unseen during response-frequency fitting. Pretrained models can have prior exposure to the words or their associations.
+
+The game models cover 7,876 training pairs and 1,987 test pairs. Ranking measures whether the model orders two targets for the same held-out cue by their observed response rate. Tied predictions earn half credit. Mean absolute error measures the distance from the observed response rate in percentage points. The previous rule used a different score scale, so ranking is the more comparable measure. The sample includes observed responses only. It does not test zero-response pairs or actual gameplay success.
+
+After setup, run `npm run game:benchmark` to reproduce the comparison. Run `npm run game:sample` to regenerate the CSV from the checksum-verified source. You can pass a downloaded copy of the source file after `--`. Run `npm run game:fit` to refit the experimental response-frequency coefficients using the training rows.
+
+### Local DeepSeek comparison
+
+The DeepSeek baseline uses DeepSeek-R1-Distill-Qwen-1.5B in Q4_K_M GGUF format with llama.cpp b13023 on CPU. The script shows the model each cue and target without human counts or examples. It asks for one of six response-frequency bands and averages their midpoints using the probabilities of the six answer letters. This measures a zero-shot estimate from the model with that fixed prompt.
+
+The model file has SHA-256 `1741e5b2d062b07acf048bf0d2c514dadf2a48f94e2b4aa0cfe069af3838ee2f`. [Pinned GGUF model](https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/tree/9cc28b17e86fa2415fcb070f8ee5ec27c965aa61) · [llama.cpp b13023](https://github.com/ggml-org/llama.cpp/releases/tag/b13023)
+
+```sh
+llama-server -m /path/to/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf \
+  --host 127.0.0.1 --port 4181 -c 4096 -np 8 -t 2 -tb 2 --no-warmup
+npm run game:deepseek -- /tmp/deepseek-predictions.jsonl
+npm run game:benchmark -- --deepseek /tmp/deepseek-predictions.jsonl
+```
+
+The local model scores all 2,000 held-out pairs. The comparison uses the same 1,987 pairs for the game rule, response-frequency model and DeepSeek. The game connection scale and human response percentages have different meanings, so their absolute errors cannot establish which game score feels better.
+
+| Scorer | Within-clue ranking accuracy | Mean absolute error |
+| --- | ---: | ---: |
+| Previous game rule | 63.6% | 32.82 percentage points |
+| Experimental response-frequency model | 66.1% | 5.04 percentage points |
+| Local DeepSeek 1.5B | 47.3% | 16.69 percentage points |
+
+The comparison covers 1,707 within-cue ranking decisions. To verify the table using the saved predictions, run `npm run game:benchmark -- --deepseek benchmark/deepseek-test.jsonl`. [DeepSeek predictions](benchmark/deepseek-test.jsonl)

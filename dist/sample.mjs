@@ -1,5 +1,5 @@
 export const examples = [
-  ["difficult", "hard"],
+  ["teacher", "instructor"],
   ["sofa", "couch"],
   ["cat", "dog"],
   ["rain", "umbrella"],

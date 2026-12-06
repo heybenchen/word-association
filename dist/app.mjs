@@ -15,8 +15,7 @@ const resultPanel = get("result");
 let latestRequest = 0;
 
 function displayScore(score, caption, detail = "", meaning = null, modelName = "Paragram", relatedness = null) {
-  get("game").hidden = true;
-  get("clue").hidden = true;
+  get("meaning").hidden = true;
   get("score").textContent = score === null ? "–" : formatScore(score);
   get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
   get("result-caption").textContent = caption;
@@ -53,8 +52,14 @@ async function compare() {
     if (request !== latestRequest) return;
 
     if (result.status === "invalid") {
-      displayError("Enter a single English word in each field.", result.fields);
-      displayScore(null, "Enter two English words to get a score.");
+      displayError("Enter a single English noun in each field.", result.fields);
+      displayScore(null, "Enter two English nouns to get a score.");
+      return;
+    }
+
+    if (result.status === "nonNoun") {
+      displayError("Use an English noun for both the clue and the target.", result.fields);
+      displayScore(null, "This game scores noun pairs.");
       return;
     }
 
@@ -74,11 +79,10 @@ async function compare() {
 
     const pair = result.words.join(" · ");
     const modelName = result.source === "glove" ? "GloVe fallback" : "Paragram";
-    const detail = `${formatScore(result.score)} out of 100 · Base score ${formatScore(result.baseScore)}`;
-    displayScore(result.score, pair, detail, result.sharedMeaning, modelName, result.context);
-    get("game").hidden = false;
-    get("combined").textContent = formatScore(result.combined) + " / 100";
-    get("clue").hidden = !result.linked;
+    const detail = result.words[0] === result.words[1] ? "Exact noun match" : result.linked ? "Includes a curated clue connection" : "Meaning and contextual connection";
+    displayScore(result.combined, pair, detail, result.sharedMeaning, modelName, result.context);
+    get("meaning").hidden = false;
+    get("meaning-score").textContent = formatScore(result.score) + " / 100";
   } catch {
     if (request !== latestRequest) return;
     displayError("The model could not load. Try comparing the words again.", []);
@@ -192,7 +196,9 @@ function renderPair({ words, score, human, oldScore }) {
 async function loadSample() {
   try {
     const { sets } = await readData("sample-results");
-    renderSample(sets);
+    const nounSets = sets.filter(set => set.groups.every(group =>
+      group.pairs.every(pair => pair.pos === "Noun")));
+    renderSample(nounSets);
     get("test-status").hidden = true;
   } catch {
     get("test-status").textContent = "The test results could not load. Reload the page to try again.";

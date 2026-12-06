@@ -1,16 +1,5 @@
 import weights from "./weights.mjs";
 
-// Optional English clue links. These only affect the game score.
-const clues = {
-  umbrella: ["rain", "storm", "drizzle"],
-  honey: ["bee", "hive"],
-  library: ["book", "shelf"],
-  hospital: ["doctor", "nurse"],
-  telescope: ["moon", "star"],
-  smoke: ["fire"], brush: ["paint"], keyboard: ["computer"],
-  mug: ["coffee", "tea"], butter: ["bread"]
-};
-
 export function features(left, right, base, context, glove) {
   let synonym = 0, antonym = 0, parent = 0, sibling = 0, definition = 0;
   for (const [a, parentsA, oppositeA, termsA] of left) {
@@ -30,10 +19,4 @@ export function features(left, right, base, context, glove) {
 export function predict(signals, coefficients = weights) {
   const total = Object.entries(signals).reduce((sum,[key,value]) => sum + value * coefficients[key], 0);
   return Math.min(100, Math.max(0, total));
-}
-
-export function gameScore([a,b], meaning, context) {
-  const linked = clues[a]?.includes?.(b) || clues[b]?.includes?.(a);
-  const combined = Math.max(meaning, 0.75 * (context ?? 0) + 0.25 * meaning);
-  return { combined: Math.max(combined, linked ? 75 : 0), linked: Boolean(linked) };
 }
