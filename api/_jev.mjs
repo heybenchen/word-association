@@ -33,7 +33,10 @@ export async function askJev(pairs, { key = process.env.TYPESAFE_API_KEY, fetchI
     });
     if (response.ok || (response.status < 500 && response.status !== 429)) break;
   }
-  if (!response.ok) throw Object.assign(new Error(`Jev returned HTTP ${response.status}`), { status: 502 });
+  if (!response.ok) {
+    const detail = (await response.text().catch(() => "")).slice(0, 200);
+    throw Object.assign(new Error(`Jev returned HTTP ${response.status}: ${detail}`), { status: 502 });
+  }
   const body = await response.json();
   return pairs.map(([a, b], i) => {
     const f = body.answers[`p${i}f`], r = body.answers[`p${i}r`];

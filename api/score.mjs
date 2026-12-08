@@ -16,6 +16,7 @@ export async function GET(request, { ask = askJev } = {}) {
     const [result] = await ask([[first, second]]);
     return json(200, { ...result, identical: false }, cache);
   } catch (error) {
+    console.error("Score request failed:", error.message);
     return json(error.status ?? 502, { error: error.status === 503 ? "Scoring is not configured." : "Jev could not score this pair." });
   }
 }
