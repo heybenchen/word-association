@@ -7,11 +7,16 @@ at most ten levels per score question. The reported score is Jev's expected
 level rescaled to 0-100, so it is continuous rather than snapped to a level.
 
 Usage:
-  TYPESAFE_API_KEY=... python3 scripts/jev-association.py OUT.jsonl [--all] [--batch 16] [--workers 4]
+  TYPESAFE_API_KEY=... python3 scripts/jev-association.py OUT.jsonl [--all] [--variant examples] [--batch 32] [--workers 4]
   TYPESAFE_API_KEY=... python3 scripts/jev-association.py OUT.jsonl --controls
 
 By default the script calls the official API (https://api.typesafe.ai/v1/systemone,
 model jev-latest). Set JEV_ENDPOINT to use another compatible decide endpoint.
+
+--variant picks the prompt: baseline (the reference question), examples (the
+same question with 20 rated training pairs from benchmark/jev-association-anchors.json
+in the state), definition (the question plus the reference's definition of
+association) or levels (described score levels). See README for results.
 
 --all scores every pair in the assistant association reference. Without it,
 a sample is drawn from the reserved (test) split, stratified into five
@@ -27,9 +32,30 @@ RESULTS = ROOT / "benchmark" / "local-llm-association-results.csv"
 CONTROLS = ROOT / "benchmark" / "local-llm-association-report.json"
 ENDPOINT = os.environ.get("JEV_ENDPOINT", "https://api.typesafe.ai/v1/systemone")
 MODEL = os.environ.get("JEV_MODEL", "jev-latest")
+ANCHORS_FILE = ROOT / "benchmark" / "jev-association-anchors.json"
 PROMPT = "On a scale of 0-100 how associated are the words {a} and {b}?"
 STATE = "Rate how associated each pair of English nouns is."
 LEVELS = [str(round(i * 100 / 9)) for i in range(10)]
+DEFINITION = ("Association is broad: count synonyms, members of the same category, function or use, parts and wholes, "
+              "and things that commonly appear together. 0 means no connection at all; 100 means the same thing.")
+DESCRIBED_LEVELS = ["0: no connection at all", "11: a far-fetched link", "22: a weak, indirect link", "33: loosely related",
+                    "44: somewhat related", "56: clearly related", "67: closely related", "78: strongly associated",
+                    "89: very strongly associated or nearly synonymous", "100: the same thing or perfect synonyms"]
+
+
+def examples_state():
+    ex = json.load(open(ANCHORS_FILE))["examples"]
+    return ("Rate how associated each pair of English nouns is, on the same scale as these rated examples:\n"
+            + "\n".join(f"{e['first']} / {e['second']}: {e['reference']}" for e in ex))
+
+
+# Each variant: (instructions for one pair, score level labels, state for the whole call).
+VARIANTS = {
+    "baseline": (lambda a, b: PROMPT.format(a=a, b=b), LEVELS, lambda: STATE),
+    "examples": (lambda a, b: PROMPT.format(a=a, b=b), LEVELS, examples_state),
+    "definition": (lambda a, b: PROMPT.format(a=a, b=b) + " " + DEFINITION, LEVELS, lambda: STATE),
+    "levels": (lambda a, b: f"How associated are the words {a} and {b}?", DESCRIBED_LEVELS, lambda: STATE),
+}
 ANCHORS = [("cat", "lion"), ("rain", "umbrella"), ("violin", "volcano")]
 
 
@@ -46,10 +72,11 @@ def sample(per_band):
     return [(r["first"], r["second"]) for r in anchors + picked]
 
 
-def call(pairs, api_key):
-    questions = {f"p{i}": {"type": "score", "instructions": PROMPT.format(a=a, b=b), "criteria": LEVELS}
+def call(pairs, api_key, variant="baseline"):
+    instructions, levels, state = VARIANTS[variant]
+    questions = {f"p{i}": {"type": "score", "instructions": instructions(a, b), "criteria": levels}
                  for i, (a, b) in enumerate(pairs)}
-    body = {"model": MODEL, "state": STATE, "questions": questions}
+    body = {"model": MODEL, "state": state(), "questions": questions}
     req = urllib.request.Request(ENDPOINT, data=json.dumps(body).encode(),
                                  headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
                                           "User-Agent": "word-distance-benchmark/1.0"})
@@ -72,8 +99,9 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--all", action="store_true", help="score every reference pair")
     ap.add_argument("--controls", action="store_true", help="score the control pairs")
+    ap.add_argument("--variant", choices=sorted(VARIANTS), default="baseline", help="prompt variant (default baseline)")
     ap.add_argument("--per-band", type=int, default=15)
-    ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
@@ -97,7 +125,7 @@ def main():
     totals = {"pairs": 0, "input_tokens": 0}
 
     def run(chunk):
-        resp = call(chunk, api_key)
+        resp = call(chunk, api_key, args.variant)
         lines = []
         for i, (a, b) in enumerate(chunk):
             ans = resp["answers"][f"p{i}"]
