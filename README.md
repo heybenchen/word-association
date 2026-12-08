@@ -233,3 +233,29 @@ npm run association:compare-jev -- --check
 ```
 
 [Per-pair comparison](benchmark/jev-association-results.csv) · [Controls](benchmark/jev-association-controls.csv) · [Report](benchmark/jev-association-report.json) · [Raw Jev answers](benchmark/jev-association-responses.jsonl)
+
+## Jev against Claude’s own ratings
+
+A second reference tests whether Jev can learn a different rater’s scale. Claude wrote and rated 1,000 noun pairs from 105 cue words, 0–100, with the same question. [Pairs and ratings](benchmark/claude-association.csv). Pairs in the assistant reference were left out. Most targets are nouns, but some are adjectives or verbs used as associations, such as fox/sly and ladder/climb. This scale uses the middle more than the assistant reference does. On the 298 held-out pairs, 69 are rated 90 or more, 112 are rated 70–89 and 53 are rated 40–69. The 10–39 band is thin, with 3 held-out pairs.
+
+Cues were split by SHA-256, so no held-out pair shares a cue with training. Training has 74 cues and 678 pairs. Another 24 training pairs were shown to Jev as examples and kept out of fitting. Held-out has 31 cues and 298 pairs. Every pair was asked six ways: the reference question, the question with a definition, the question with 24 of Claude’s ratings as examples, the question with the 20 assistant-reference examples, a prompt that weights closeness in meaning, and four yes/no questions. The yes/no questions ask about same category, synonym, part or property, and appearing in the same situations. Everything was fitted on training pairs only.
+
+| Held-out pairs (298) | Mean absolute error | 95% CI | Spearman | Error on ratings 10–89 |
+| --- | ---: | --- | ---: | ---: |
+| Jev, reference question (raw) | 7.91 | 7.20–8.74 | 0.879 | 8.78 |
+| Jev, reference question + calibration | 5.91 | 5.22–6.64 | 0.879 | 7.72 |
+| Jev, mean of four prompts + calibration | 5.37 | 4.71–6.06 | 0.898 | 7.43 |
+| Jev, four prompts + yes/no answers, fitted | **5.18** | 4.59–5.79 | **0.907** | **7.28** |
+| Jev, assistant-reference calibration reused | 11.04 | 9.83–12.29 | 0.887 | 17.46 |
+
+The best fit averages the four score prompts, then adds the yes/no answers with a least-absolute-deviation fit and an isotonic curve. Being the same kind of thing (+4.7) and being a synonym (+6.7) raise the score. Merely appearing in the same situations lowers it (−3.2). That matches the main disagreement in the largest training errors. Claude rates close category neighbours higher than Jev does, such as crow/raven at 95 against 81 from calibrated Jev (four-prompt mean) and wolf/coyote at 85 against 66. Claude rates situational links lower, such as mirror/vampire at 35 against 61 and hospital/bed at 55 against 80. Telling Jev directly to weigh meaning most made its ordering worse (Spearman 0.869). Showing it Claude’s own examples gave the best single prompt (0.895). In grouped five-fold cross-validation on training cues, the blend scored 5.15 and the four-prompt mean scored 5.49.
+
+The calibration learned on the assistant reference does not transfer: it doubles the error here, mostly in the middle. Jev’s ordering carries over between raters, but each rater’s scale has to be learned from its own ratings. A few hundred rated pairs were enough here. Middle ratings stay the hardest part, with about 10 points of error on 40–69. Claude’s own ratings of the 18 pairs that appear in both orders differ by 1.2 points on average, so most of the remaining error is disagreement, not noise in the ratings.
+
+```sh
+TYPESAFE_API_KEY=... npm run association:claude-jev -- run
+npm run association:claude-jev -- compare
+npm run association:claude-jev -- compare --check
+```
+
+[Per-pair results](benchmark/claude-jev-results.csv) · [Report](benchmark/claude-jev-report.json) · [Raw Jev answers](benchmark/claude-jev-responses.jsonl) · [Example pairs](benchmark/claude-jev-examples.json)
