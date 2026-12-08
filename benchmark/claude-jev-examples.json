@@ -1,0 +1,125 @@
+{
+ "purpose": "Claude-rated training pairs shown to Jev in the state for the ownex set; excluded from fitting and evaluation.",
+ "examples": [
+  {
+   "first": "octopus",
+   "second": "ladder",
+   "reference": 2
+  },
+  {
+   "first": "lamp",
+   "second": "carrot",
+   "reference": 2
+  },
+  {
+   "first": "shield",
+   "second": "violin",
+   "reference": 2
+  },
+  {
+   "first": "wallet",
+   "second": "meadow",
+   "reference": 3
+  },
+  {
+   "first": "needle",
+   "second": "comet",
+   "reference": 3
+  },
+  {
+   "first": "storm",
+   "second": "calm",
+   "reference": 45
+  },
+  {
+   "first": "wolf",
+   "second": "sheep",
+   "reference": 55
+  },
+  {
+   "first": "dolphin",
+   "second": "intelligent",
+   "reference": 62
+  },
+  {
+   "first": "glacier",
+   "second": "mountain",
+   "reference": 62
+  },
+  {
+   "first": "parrot",
+   "second": "cage",
+   "reference": 70
+  },
+  {
+   "first": "sandwich",
+   "second": "burger",
+   "reference": 72
+  },
+  {
+   "first": "parrot",
+   "second": "tropical",
+   "reference": 75
+  },
+  {
+   "first": "glacier",
+   "second": "polar",
+   "reference": 80
+  },
+  {
+   "first": "fox",
+   "second": "sly",
+   "reference": 82
+  },
+  {
+   "first": "wheat",
+   "second": "field",
+   "reference": 82
+  },
+  {
+   "first": "butter",
+   "second": "toast",
+   "reference": 85
+  },
+  {
+   "first": "letter",
+   "second": "postman",
+   "reference": 85
+  },
+  {
+   "first": "basket",
+   "second": "wicker",
+   "reference": 88
+  },
+  {
+   "first": "crown",
+   "second": "tiara",
+   "reference": 90
+  },
+  {
+   "first": "turtle",
+   "second": "terrapin",
+   "reference": 92
+  },
+  {
+   "first": "dentist",
+   "second": "cavity",
+   "reference": 92
+  },
+  {
+   "first": "sword",
+   "second": "blade",
+   "reference": 95
+  },
+  {
+   "first": "hammer",
+   "second": "nail",
+   "reference": 96
+  },
+  {
+   "first": "worm",
+   "second": "earthworm",
+   "reference": 98
+  }
+ ]
+}

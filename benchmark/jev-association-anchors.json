@@ -1,0 +1,106 @@
+{
+  "purpose": "Rated training pairs shown to Jev in the state for the 'examples' prompt variant. All come from the training split; none are reserved pairs. They are excluded from calibration fitting and evaluation.",
+  "selection": "Training pairs outside the 257-pair prompt-development subset, sorted by reference rating and taken at 20 evenly spaced ranks.",
+  "examples": [
+    {
+      "first": "carpenter",
+      "second": "yogurt",
+      "reference": 2
+    },
+    {
+      "first": "mountain",
+      "second": "stapler",
+      "reference": 2
+    },
+    {
+      "first": "star",
+      "second": "carrot",
+      "reference": 2
+    },
+    {
+      "first": "bee",
+      "second": "glacier",
+      "reference": 3
+    },
+    {
+      "first": "seed",
+      "second": "motorcycle",
+      "reference": 3
+    },
+    {
+      "first": "chicken",
+      "second": "ocean",
+      "reference": 8
+    },
+    {
+      "first": "forest",
+      "second": "jungle",
+      "reference": 91
+    },
+    {
+      "first": "snake",
+      "second": "fang",
+      "reference": 93
+    },
+    {
+      "first": "mountain",
+      "second": "cliff",
+      "reference": 94
+    },
+    {
+      "first": "banana",
+      "second": "yellow",
+      "reference": 95
+    },
+    {
+      "first": "owl",
+      "second": "hoot",
+      "reference": 96
+    },
+    {
+      "first": "cloud",
+      "second": "vapor",
+      "reference": 96
+    },
+    {
+      "first": "carpenter",
+      "second": "workshop",
+      "reference": 97
+    },
+    {
+      "first": "doctor",
+      "second": "patient",
+      "reference": 98
+    },
+    {
+      "first": "bee",
+      "second": "hive",
+      "reference": 98
+    },
+    {
+      "first": "judge",
+      "second": "jury",
+      "reference": 98
+    },
+    {
+      "first": "moon",
+      "second": "night",
+      "reference": 98
+    },
+    {
+      "first": "airplane",
+      "second": "pilot",
+      "reference": 99
+    },
+    {
+      "first": "cloud",
+      "second": "sky",
+      "reference": 99
+    },
+    {
+      "first": "bicycle",
+      "second": "bike",
+      "reference": 100
+    }
+  ]
+}

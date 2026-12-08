@@ -151,3 +151,111 @@ npm run association:compare-local -- /tmp/qwen-ratings.jsonl --write
 ```
 
 The saved responses can be compared offline with `npm run association:compare-local -- benchmark/local-llm-association-responses.jsonl`.
+
+## Jev association comparison
+
+[Jev](https://typesafe.ai) answers typed questions with calibrated probabilities instead of generating text. Each pair becomes one score question whose instruction is “On a scale of 0-100 how associated are the words X and Y?”. It has ten levels labelled 0, 11, 22 … 100, the most the API accepts for one score question. A 101-level question is rejected. The score is Jev’s probability-weighted expected level rescaled to 0–100, so it is continuous. The run used `jev-latest`, which resolved to `jev-1.14.0`, on the official API at `api.typesafe.ai`.
+
+All 1,000 reference pairs and the 10 controls were scored, 16 questions per call. The run took 2.7 seconds with four calls in flight and used about 120,000 input tokens. Intervals are 1,000-resample bootstrap 95% intervals.
+
+| Reserved 300 pairs | Mean absolute error | 95% interval | Spearman | Within 20 points | Median score | Pairs at least 95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Game before endpoint correction | 11.25 | 9.9–12.8 | 0.701 | 85.7% | 99.4 | 205 |
+| Corrected game | 15.63 | 14.7–16.6 | 0.659 | 78.3% | 78.2 | 8 |
+| Local Qwen3-8B | 15.19 | 13.2–17.4 | 0.839 | 80.0% | 75.0 | 67 |
+| Jev | 8.32 | 7.8–8.8 | 0.873 | 99.0% | 83.3 | 4 |
+
+| All 1,000 pairs | Mean absolute error | 95% interval | Spearman | Within 20 points |
+| --- | ---: | ---: | ---: | ---: |
+| Game before endpoint correction | 10.50 | 9.8–11.2 | 0.689 | 86.3% |
+| Corrected game | 16.01 | 15.4–16.6 | 0.654 | 74.8% |
+| Local Qwen3-8B | 14.84 | 13.7–16.0 | 0.834 | 80.4% |
+| Jev | 8.52 | 8.3–8.8 | 0.860 | 97.9% |
+
+Jev was not fitted on any of these pairs, so both tables are outside its training. The connection weights behind the game scores were fitted on the 700 non-reserved pairs. Jev’s mean signed error stays within 9 points of zero in every reference band. It rates weak links (0–19) about 7 points high and strong ones (80–100) about 9 points low. Qwen under-rates the 60–79 band by 45 points on average. The corrected game under-rates the 80–100 band by 16 points, which is where the endpoint correction deliberately moved functional associations down. Jev’s confidence correlates weakly with smaller error (Spearman −0.32 between confidence and absolute error).
+
+Jev is close to symmetric. The 36 pairs present in both orders differ by 3.9 points on average, compared with 11.8 for Qwen. The largest gap is fire/ice at 19.1 points. Carrot/rabbit scores 88.6 and rabbit/carrot 90.2, where Qwen gave 0 and 75.
+
+| Control pair | Corrected game | Local Qwen3-8B | Jev |
+| --- | ---: | ---: | ---: |
+| cat / cat | 100 | 100 | 98.9 |
+| sofa / couch | 99 | 95 | 96.4 |
+| dog / cat | 83.8 | 85 | 78.2 |
+| umbrella / rain | 75.9 | 85 | 92.0 |
+| day / night | 77.8 | 50 | 92.6 |
+| violin / volcano | 15.4 | 0 | 8.6 |
+
+Identical words score 98.8–99.0, so Jev’s expected value does not reach exactly 100. The game’s rule reserving 100 for the same noun would have to be applied on top. Jev was asked the question the reference was written for. The game score instead keeps the top of the scale for near-identical words. Agreement with this reference therefore favours prompt-following scorers and does not measure game feel.
+
+An earlier 58-pair run through a third-party endpoint reported the same model version. Its scores differed from the official run by 0.84 points on average and 3.0 at most. Batch context shifts individual scores by about that much.
+
+### Getting Jev closer to the reference
+
+The goal was to bring Jev closer to the reference ratings using prompt changes, more than one question per pair, and other scorers. Prompts were chosen on a 257-pair subset of the training split: 157 pairs rated 10–89 and 100 extremes. Combinations were compared by five-fold cross-validation grouped by cue. Calibrations were fitted on the 661 training pairs that are not examples. The reserved 300 pairs were used only for the final comparison below.
+
+The reference ratings are bimodal. Most sit at 2–3 or 94–99, and a constant guess is off by 24 points. Raw Jev compresses both ends: it over-rates weak links and under-rates strong ones. An isotonic calibration fitted on training pairs removes most of that error. A calibration cannot reorder pairs, so prompt changes were judged mainly by rank correlation and by error on pairs rated 10–89.
+
+| Prompt variant, reserved 300 pairs | Raw MAE | Calibrated MAE | Spearman |
+| --- | ---: | ---: | ---: |
+| Baseline: the reference question | 8.32 | 3.26 | 0.873 |
+| Reference definition of association added to the question | 11.69 | 3.21 | 0.883 |
+| Described levels (“0: no connection at all” … “100: the same thing or perfect synonyms”) | 14.47 | 3.09 | 0.874 |
+| **Examples: 20 rated training pairs in the state** | 11.38 | **2.96** | **0.902** |
+
+The examples variant keeps the reference question and lists 20 training pairs with their ratings in Jev’s state. They were taken at evenly spaced ranks of the sorted ratings, so they follow the reference’s distribution: six are rated 2–8, fourteen are rated 91–100 and none fall in between. [Example pairs](benchmark/jev-association-anchors.json). It is the recommended scorer: one question per pair plus a fixed calibration curve. Adding middle-band examples did not help. Two more sets of 20 were tried: a second draw at evenly spaced ranks, and a stratified set with 3, 2, 4, 5 and 6 pairs from the five 20-point bands. With all 60 example pairs left out of calibration, the sets scored 3.06 (current), 3.14 (second draw) and 3.30 (stratified) on the reserved pairs. Averaging all three scored 3.11. On the development subset, the choice of examples moved rank correlation by about ±0.02. A stratified 20- or 30-pair set drawn evenly through each band did worse than the plain prompt. Its middle examples included uneven ratings, such as frog/microscope at 18 and seed/egg at 54. These runs used one-off scripts, and their answers are not saved. The curve’s knots are in the [report](benchmark/jev-association-report.json) under `calibration`.
+
+Extra questions gave little. Five yes/no questions per pair covered synonymy, same category, a functional link, commonly appearing together, and first word to come to mind. Fitted alongside the score, they lowered cross-validated error on the development subset by about 0.1 points. Combining all four prompts with the corrected game score reached 2.92 on the reserved pairs, against 2.96 for the examples prompt alone, at four times the questions. Putting the word pair in the state instead of the question was worse (Spearman 0.841 on the subset), and so was the reversed word order (0.856). These subset experiments used one-off scripts, and their answers are not saved in the repository. The four prompt variants in the table were rerun on all 1,000 pairs, and their answers are saved.
+
+The calibrated scores follow the reference’s scale, so 128 of the 300 reserved pairs score at least 95. That matches the reference, but it conflicts with the game’s choice to keep the top of the scale for near-identical words. Use the calibrated scorer to match the reference, and the raw or game score to preserve that headroom.
+
+### Blind check against Claude
+
+The reference ratings came from a strong general model answering the same question. To check whether another strong model reproduces them, Claude Opus 5.5 rated 80 reserved pairs without seeing their reference values. [Blind ratings](benchmark/claude-blind-ratings.json). The pairs were chosen by SHA-256. Four of their reference values (cat/lion, whale/ship, cheese/mouse and soup/salad) had appeared earlier in the session.
+
+| On the same 80 reserved pairs | Mean absolute error | Spearman |
+| --- | ---: | ---: |
+| Claude, blind | 3.86 | 0.919 |
+| Jev, examples + calibration | 2.59 | 0.873 |
+| Jev, baseline prompt | 8.30 | 0.867 |
+| Local Qwen3-8B | 14.39 | 0.790 |
+| Corrected game | 15.55 | 0.618 |
+
+Claude agreed closely with the reference and ordered the pairs best. Its misses were mostly a few points low on strong links, such as desert/dune at 92 against 99. Calibrated Jev had the lower absolute error because the calibration learned the reference’s scale from training pairs. The two signals are complementary: their average reached 2.67 and Spearman 0.91 on these pairs.
+
+The scoring script reads the key from `TYPESAFE_API_KEY` and skips pairs already in the output file.
+
+```sh
+TYPESAFE_API_KEY=... npm run association:jev -- benchmark/jev-association-responses.jsonl --all
+TYPESAFE_API_KEY=... npm run association:jev -- benchmark/jev-association-controls.jsonl --controls
+TYPESAFE_API_KEY=... npm run association:jev -- benchmark/jev-association-examples.jsonl --all --variant examples
+npm run association:compare-jev
+npm run association:compare-jev -- --check
+```
+
+[Per-pair comparison](benchmark/jev-association-results.csv) · [Controls](benchmark/jev-association-controls.csv) · [Report](benchmark/jev-association-report.json) · [Raw Jev answers](benchmark/jev-association-responses.jsonl)
+
+## Jev against Claude’s own ratings
+
+A second reference tests whether Jev can learn a different rater’s scale. Claude wrote and rated 1,000 noun pairs from 105 cue words, 0–100, with the same question. [Pairs and ratings](benchmark/claude-association.csv). Pairs in the assistant reference were left out. Most targets are nouns, but some are adjectives or verbs used as associations, such as fox/sly and ladder/climb. This scale uses the middle more than the assistant reference does. On the 298 held-out pairs, 69 are rated 90 or more, 112 are rated 70–89 and 53 are rated 40–69. The 10–39 band is thin, with 3 held-out pairs.
+
+Cues were split by SHA-256, so no held-out pair shares a cue with training. Training has 74 cues and 678 pairs. Another 24 training pairs were shown to Jev as examples and kept out of fitting. Held-out has 31 cues and 298 pairs. Every pair was asked six ways: the reference question, the question with a definition, the question with 24 of Claude’s ratings as examples, the question with the 20 assistant-reference examples, a prompt that weights closeness in meaning, and four yes/no questions. The yes/no questions ask about same category, synonym, part or property, and appearing in the same situations. Everything was fitted on training pairs only.
+
+| Held-out pairs (298) | Mean absolute error | 95% CI | Spearman | Error on ratings 10–89 |
+| --- | ---: | --- | ---: | ---: |
+| Jev, reference question (raw) | 7.91 | 7.20–8.74 | 0.879 | 8.78 |
+| Jev, reference question + calibration | 5.91 | 5.22–6.64 | 0.879 | 7.72 |
+| Jev, mean of four prompts + calibration | 5.37 | 4.71–6.06 | 0.898 | 7.43 |
+| Jev, four prompts + yes/no answers, fitted | **5.18** | 4.59–5.79 | **0.907** | **7.28** |
+| Jev, assistant-reference calibration reused | 11.04 | 9.83–12.29 | 0.887 | 17.46 |
+
+The best fit averages the four score prompts, then adds the yes/no answers with a least-absolute-deviation fit and an isotonic curve. Being the same kind of thing (+4.7) and being a synonym (+6.7) raise the score. Merely appearing in the same situations lowers it (−3.2). That matches the main disagreement in the largest training errors. Claude rates close category neighbours higher than Jev does, such as crow/raven at 95 against 81 from calibrated Jev (four-prompt mean) and wolf/coyote at 85 against 66. Claude rates situational links lower, such as mirror/vampire at 35 against 61 and hospital/bed at 55 against 80. Telling Jev directly to weigh meaning most made its ordering worse (Spearman 0.869). Showing it Claude’s own examples gave the best single prompt (0.895). In grouped five-fold cross-validation on training cues, the blend scored 5.15 and the four-prompt mean scored 5.49.
+
+The calibration learned on the assistant reference does not transfer: it doubles the error here, mostly in the middle. Jev’s ordering carries over between raters, but each rater’s scale has to be learned from its own ratings. A few hundred rated pairs were enough here. Middle ratings stay the hardest part, with about 10 points of error on 40–69. Claude’s own ratings of the 18 pairs that appear in both orders differ by 1.2 points on average, so most of the remaining error is disagreement, not noise in the ratings.
+
+```sh
+TYPESAFE_API_KEY=... npm run association:claude-jev -- run
+npm run association:claude-jev -- compare
+npm run association:claude-jev -- compare --check
+```
+
+[Per-pair results](benchmark/claude-jev-results.csv) · [Report](benchmark/claude-jev-report.json) · [Raw Jev answers](benchmark/claude-jev-responses.jsonl) · [Example pairs](benchmark/claude-jev-examples.json)

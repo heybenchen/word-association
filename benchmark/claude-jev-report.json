@@ -1,0 +1,156 @@
+{
+  "reference": "benchmark/claude-association.csv (1,000 pairs written and rated by Claude)",
+  "splits": {
+    "train": 678,
+    "test": 298,
+    "example": 24,
+    "trainCues": 74,
+    "testCues": 31
+  },
+  "scorers": {
+    "jevBase": {
+      "label": "Jev, reference question (raw)",
+      "test": {
+        "n": 298,
+        "mae": 7.91,
+        "maeCI95": [
+          7.2,
+          8.74
+        ],
+        "spearman": 0.879,
+        "within10": 74.2,
+        "within20": 94.0,
+        "middleBandMae": 8.78,
+        "middleBandN": 168
+      }
+    },
+    "jevBaseCal": {
+      "label": "Jev, reference question + calibration",
+      "test": {
+        "n": 298,
+        "mae": 5.91,
+        "maeCI95": [
+          5.22,
+          6.64
+        ],
+        "spearman": 0.879,
+        "within10": 80.9,
+        "within20": 95.6,
+        "middleBandMae": 7.72,
+        "middleBandN": 168
+      }
+    },
+    "jevMean4Cal": {
+      "label": "Jev, mean of four prompts + calibration",
+      "test": {
+        "n": 298,
+        "mae": 5.37,
+        "maeCI95": [
+          4.71,
+          6.06
+        ],
+        "spearman": 0.898,
+        "within10": 82.6,
+        "within20": 96.6,
+        "middleBandMae": 7.43,
+        "middleBandN": 168
+      }
+    },
+    "jevBlend": {
+      "label": "Jev, four prompts + yes/no facets, fitted",
+      "test": {
+        "n": 298,
+        "mae": 5.18,
+        "maeCI95": [
+          4.59,
+          5.79
+        ],
+        "spearman": 0.907,
+        "within10": 82.6,
+        "within20": 97.3,
+        "middleBandMae": 7.28,
+        "middleBandN": 168
+      }
+    },
+    "jevRefCal": {
+      "label": "Jev, assistant-reference calibration (transfer)",
+      "test": {
+        "n": 298,
+        "mae": 11.04,
+        "maeCI95": [
+          9.83,
+          12.29
+        ],
+        "spearman": 0.887,
+        "within10": 54.7,
+        "within20": 79.2,
+        "middleBandMae": 17.46,
+        "middleBandN": 168
+      }
+    }
+  },
+  "testBands": {
+    "jevBase": {
+      "0-10": 8.78,
+      "10-40": 18.33,
+      "40-70": 16.27,
+      "70-90": 4.98,
+      "90-100": 5.04
+    },
+    "jevBaseCal": {
+      "0-10": 0.77,
+      "10-40": 13.04,
+      "40-70": 11.94,
+      "70-90": 5.58,
+      "90-100": 6.06
+    },
+    "jevMean4Cal": {
+      "0-10": 0.76,
+      "10-40": 7.28,
+      "40-70": 11.36,
+      "70-90": 5.58,
+      "90-100": 4.41
+    },
+    "jevBlend": {
+      "0-10": 0.73,
+      "10-40": 7.59,
+      "40-70": 10.15,
+      "70-90": 5.91,
+      "90-100": 4.02
+    },
+    "jevRefCal": {
+      "0-10": 2.19,
+      "10-40": 23.58,
+      "40-70": 27.55,
+      "70-90": 12.52,
+      "90-100": 3.23
+    }
+  },
+  "testBandCounts": {
+    "0-10": 61,
+    "10-40": 3,
+    "40-70": 53,
+    "70-90": 112,
+    "90-100": 69
+  },
+  "rawPromptSpearmanTest": {
+    "base": 0.879,
+    "def": 0.889,
+    "ownex": 0.895,
+    "refex": 0.887,
+    "sim": 0.869
+  },
+  "blendCoefficients": {
+    "intercept": -7.36,
+    "mean4": 1.1,
+    "cat": 4.72,
+    "syn": 6.7,
+    "part": 0.59,
+    "with": -3.21
+  },
+  "orderConsistency": {
+    "pairs": 18,
+    "claudeMeanGap": 1.22,
+    "jevBlendMeanGap": 3.82
+  }
+}

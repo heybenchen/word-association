@@ -1,0 +1,407 @@
+{
+  "rater": "Claude Opus 5.5, blind, in the benchmark session",
+  "prompt": "on a scale of 0-100 how associated are the words X and Y",
+  "method": "80 reserved pairs chosen by SHA-256 of 'self|first|second' were listed without reference ratings and rated in one pass. The reference values of cat/lion, whale/ship, cheese/mouse and soup/salad had appeared earlier in the session.",
+  "ratings": [
+    {
+      "first": "eagle",
+      "second": "hawk",
+      "claude": 85.0
+    },
+    {
+      "first": "ant",
+      "second": "piano",
+      "claude": 3.0
+    },
+    {
+      "first": "volcano",
+      "second": "mountain",
+      "claude": 85.0
+    },
+    {
+      "first": "pizza",
+      "second": "pasta",
+      "claude": 75.0
+    },
+    {
+      "first": "rain",
+      "second": "raincoat",
+      "claude": 92.0
+    },
+    {
+      "first": "flower",
+      "second": "garden",
+      "claude": 90.0
+    },
+    {
+      "first": "ship",
+      "second": "boat",
+      "claude": 95.0
+    },
+    {
+      "first": "chef",
+      "second": "kitchen",
+      "claude": 93.0
+    },
+    {
+      "first": "cat",
+      "second": "lion",
+      "claude": 75.0
+    },
+    {
+      "first": "musician",
+      "second": "orchestra",
+      "claude": 90.0
+    },
+    {
+      "first": "river",
+      "second": "stream",
+      "claude": 92.0
+    },
+    {
+      "first": "desert",
+      "second": "forest",
+      "claude": 40.0
+    },
+    {
+      "first": "soup",
+      "second": "satellite",
+      "claude": 2.0
+    },
+    {
+      "first": "eagle",
+      "second": "falcon",
+      "claude": 85.0
+    },
+    {
+      "first": "car",
+      "second": "garage",
+      "claude": 90.0
+    },
+    {
+      "first": "computer",
+      "second": "keyboard",
+      "claude": 93.0
+    },
+    {
+      "first": "rose",
+      "second": "valentine",
+      "claude": 88.0
+    },
+    {
+      "first": "chocolate",
+      "second": "milk",
+      "claude": 80.0
+    },
+    {
+      "first": "chocolate",
+      "second": "sweet",
+      "claude": 92.0
+    },
+    {
+      "first": "cheese",
+      "second": "milk",
+      "claude": 90.0
+    },
+    {
+      "first": "thunder",
+      "second": "yogurt",
+      "claude": 2.0
+    },
+    {
+      "first": "car",
+      "second": "wheel",
+      "claude": 92.0
+    },
+    {
+      "first": "ice",
+      "second": "steam",
+      "claude": 70.0
+    },
+    {
+      "first": "whale",
+      "second": "ship",
+      "claude": 55.0
+    },
+    {
+      "first": "cheese",
+      "second": "mouse",
+      "claude": 80.0
+    },
+    {
+      "first": "ocean",
+      "second": "fish",
+      "claude": 92.0
+    },
+    {
+      "first": "ocean",
+      "second": "sea",
+      "claude": 98.0
+    },
+    {
+      "first": "whale",
+      "second": "mammal",
+      "claude": 90.0
+    },
+    {
+      "first": "desert",
+      "second": "oasis",
+      "claude": 90.0
+    },
+    {
+      "first": "train",
+      "second": "cabbage",
+      "claude": 2.0
+    },
+    {
+      "first": "chef",
+      "second": "restaurant",
+      "claude": 93.0
+    },
+    {
+      "first": "dog",
+      "second": "bone",
+      "claude": 90.0
+    },
+    {
+      "first": "soup",
+      "second": "stock",
+      "claude": 85.0
+    },
+    {
+      "first": "potato",
+      "second": "fry",
+      "claude": 88.0
+    },
+    {
+      "first": "rose",
+      "second": "screwdriver",
+      "claude": 2.0
+    },
+    {
+      "first": "flower",
+      "second": "perfume",
+      "claude": 82.0
+    },
+    {
+      "first": "thunder",
+      "second": "rain",
+      "claude": 90.0
+    },
+    {
+      "first": "ice",
+      "second": "skate",
+      "claude": 88.0
+    },
+    {
+      "first": "musician",
+      "second": "concert",
+      "claude": 92.0
+    },
+    {
+      "first": "shark",
+      "second": "surfboard",
+      "claude": 60.0
+    },
+    {
+      "first": "ship",
+      "second": "cabbage",
+      "claude": 3.0
+    },
+    {
+      "first": "shark",
+      "second": "fin",
+      "claude": 92.0
+    },
+    {
+      "first": "coffee",
+      "second": "comet",
+      "claude": 2.0
+    },
+    {
+      "first": "desert",
+      "second": "cactus",
+      "claude": 92.0
+    },
+    {
+      "first": "musician",
+      "second": "composer",
+      "claude": 88.0
+    },
+    {
+      "first": "dog",
+      "second": "puppy",
+      "claude": 97.0
+    },
+    {
+      "first": "rabbit",
+      "second": "wallet",
+      "claude": 2.0
+    },
+    {
+      "first": "desert",
+      "second": "dune",
+      "claude": 92.0
+    },
+    {
+      "first": "car",
+      "second": "driver",
+      "claude": 93.0
+    },
+    {
+      "first": "coffee",
+      "second": "caffeine",
+      "claude": 96.0
+    },
+    {
+      "first": "chef",
+      "second": "food",
+      "claude": 95.0
+    },
+    {
+      "first": "rain",
+      "second": "umbrella",
+      "claude": 92.0
+    },
+    {
+      "first": "rabbit",
+      "second": "skyscraper",
+      "claude": 2.0
+    },
+    {
+      "first": "teacher",
+      "second": "school",
+      "claude": 96.0
+    },
+    {
+      "first": "pizza",
+      "second": "oven",
+      "claude": 88.0
+    },
+    {
+      "first": "rabbit",
+      "second": "burrow",
+      "claude": 90.0
+    },
+    {
+      "first": "whale",
+      "second": "blowhole",
+      "claude": 90.0
+    },
+    {
+      "first": "pizza",
+      "second": "crust",
+      "claude": 92.0
+    },
+    {
+      "first": "ant",
+      "second": "nebula",
+      "claude": 2.0
+    },
+    {
+      "first": "teacher",
+      "second": "volcano",
+      "claude": 3.0
+    },
+    {
+      "first": "river",
+      "second": "piano",
+      "claude": 3.0
+    },
+    {
+      "first": "soup",
+      "second": "salad",
+      "claude": 60.0
+    },
+    {
+      "first": "ice",
+      "second": "fire",
+      "claude": 65.0
+    },
+    {
+      "first": "whale",
+      "second": "dolphin",
+      "claude": 85.0
+    },
+    {
+      "first": "rain",
+      "second": "puddle",
+      "claude": 92.0
+    },
+    {
+      "first": "coffee",
+      "second": "tea",
+      "claude": 85.0
+    },
+    {
+      "first": "volcano",
+      "second": "earthquake",
+      "claude": 80.0
+    },
+    {
+      "first": "eagle",
+      "second": "wing",
+      "claude": 88.0
+    },
+    {
+      "first": "firefighter",
+      "second": "helmet",
+      "claude": 88.0
+    },
+    {
+      "first": "eagle",
+      "second": "prey",
+      "claude": 82.0
+    },
+    {
+      "first": "rose",
+      "second": "petal",
+      "claude": 92.0
+    },
+    {
+      "first": "dog",
+      "second": "galaxy",
+      "claude": 2.0
+    },
+    {
+      "first": "rabbit",
+      "second": "ear",
+      "claude": 85.0
+    },
+    {
+      "first": "train",
+      "second": "passenger",
+      "claude": 92.0
+    },
+    {
+      "first": "chef",
+      "second": "microscope",
+      "claude": 3.0
+    },
+    {
+      "first": "river",
+      "second": "lake",
+      "claude": 88.0
+    },
+    {
+      "first": "rabbit",
+      "second": "hare",
+      "claude": 92.0
+    },
+    {
+      "first": "train",
+      "second": "station",
+      "claude": 96.0
+    },
+    {
+      "first": "soup",
+      "second": "bowl",
+      "claude": 92.0
+    },
+    {
+      "first": "shark",
+      "second": "orchard",
+      "claude": 2.0
+    }
+  ]
+}

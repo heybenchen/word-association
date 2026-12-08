@@ -21,6 +21,9 @@
     "association:benchmark": "node scripts/association-benchmark.mjs",
     "association:refresh": "node scripts/association-benchmark.mjs --write",
     "association:local-llm": "node scripts/local-llm-association.mjs",
-    "association:compare-local": "node scripts/compare-local-llm.mjs"
+    "association:compare-local": "node scripts/compare-local-llm.mjs",
+    "association:jev": "python3 scripts/jev-association.py",
+    "association:compare-jev": "python3 scripts/compare-jev.py",
+    "association:claude-jev": "python3 scripts/claude-jev.py"
   }
 }
