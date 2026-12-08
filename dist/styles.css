@@ -149,8 +149,6 @@ tr:last-child td { border-bottom: 0; }
 .calculation-row dt { line-height: 1.4; }
 .calculation-row dt small { display: block; margin-top: .15rem; color: #c6c2dd; font-size: .8125rem; }
 .calculation-row dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.calculation-row.selected { background: #b9f5db12; border-left: 2px solid var(--mint); border-radius: .35rem; }
-.calculation-choice { display: inline-block; margin-top: .25rem; color: var(--mint); font-size: .75rem; font-weight: 650; }
 .calculation-total { border-top: 1px solid var(--track); margin-top: .3rem; }
 .calculation-final { border-top: 1px solid var(--track); font-weight: 700; color: var(--mint); font-size: 1rem; }
 .score-breakdown > p { margin: .6rem .5rem 0; font-size: .75rem; line-height: 1.45; color: #c6c2dd; }

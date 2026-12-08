@@ -1,4 +1,5 @@
-import { gameScore } from "../dist/game.mjs";
+import { gameScore } from "../api/_jev.mjs";
+import { GET as scoreRoute } from "../api/score.mjs";
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { createModel, cosineSimilarity, formatScore } from "../dist/similarity.mjs";
@@ -150,19 +151,10 @@ assert.ok(contextualMean > unrelatedMean + 20);
 log(`Contextual relatedness probes: ${formatScore(contextualMean)} average for connected pairs, ${formatScore(unrelatedMean)} for unrelated pairs`);
 log(`rain / umbrella: meaning ${formatScore(rain.score)}, contextual ${formatScore(contextual[0].score)}`);
 
-const game = await model.compare("rain", "umbrella");
-assert.ok(game.combined >= 75 && game.combined <= 100);
-assert.equal((await model.compare("umbrella", "rain")).combined, game.combined);
-assert.equal(game.linked, true);
-const teacher = await model.compare("teacher", "instructor");
-assert.ok(teacher.combined >= 90 && teacher.combined < 99.95);
-assert.ok(teacher.combined >= teacher.score);
-assert.equal((await model.compare("instructor", "teacher")).combined, teacher.combined);
-assert.ok((await model.compare("violin", "volcano")).combined < 25);
+// The browser model only validates the nouns and supplies shared meanings; Jev provides the game score.
 const feline = await model.compare("cat", "lion");
-assert.ok(feline.combined >= 70 && feline.combined <= 85);
-assert.ok(game.combined >= 75 && game.combined <= 85);
-assert.equal(feline.combined, (await model.compare("lion", "cat")).combined);
+assert.equal(feline.status, "ok");
+assert.equal(feline.combined, undefined);
 assert.equal(feline.signals.ancestor, 1);
 
 // Older shards retain their embedding path while taxonomy metadata is rebuilt.
@@ -176,10 +168,9 @@ const distant = nounFeatures([["left", 5, 10, [["root", 4, 1]]]],
   [["right", 6, 10, [["root", 5, 1]]]]);
 assert.ok(distant.taxonomy < .2);
 assert.equal(distant.ancestor, 0);
-assert.equal((await model.compare(" Dogs ", "DOGS")).combined, 100);
+assert.deepEqual((await model.compare(" Dogs ", "DOGS")).words, ["dogs", "dogs"]);
 assert.deepEqual((await model.compare("cat", "quickly")).fields, [false, true]);
 assert.equal((await model.compare("quickly", "cat")).status, "nonNoun");
-assert.equal((await model.compare("quickly", "cat")).combined, undefined);
 
 const encode = (byte) => btoa(String.fromCharCode(byte));
 const fallbackModel = createModel(() => ({
@@ -225,16 +216,27 @@ if (jsonOutput) {
   }));
 }
 
-// The exposed score calculation covers every candidate and the identity limit.
-assert.equal(game.breakdown.final, game.combined);
-assert.equal(game.breakdown.meaningContribution + game.breakdown.associationContribution,
-  game.breakdown.weightedBlend);
-assert.equal(game.breakdown.winningRule, "weighted");
-assert.equal(gameScore(["first", "second"], 90, 0, 0,
-  { bestTaxonomy: 1, ancestor: 1 }).breakdown.winningRule, "meaning");
-assert.equal(gameScore(["first", "second"], 0, 100, 0).breakdown.winningRule, "context");
-assert.equal(gameScore(["rain", "umbrella"], 0, 0, 0,
-  { bestTaxonomy: 1, ancestor: 1 }).breakdown.winningRule, "clue");
-assert.equal(gameScore(["first", "second"], 100, 100).breakdown.limitApplied, true);
-assert.equal(gameScore(["same", "same"], 100, 100).breakdown.identical, true);
-assert.equal(gameScore(["constructor", "builder"], 50, 50).linked, false);
+// The game score: identical nouns earn 100, distinct nouns the mean of both orders capped at 99.
+assert.equal(gameScore("cat", "cat", 98, 99), 100);
+assert.equal(gameScore("cat", "lion", 76, 78), 77);
+assert.equal(gameScore("sofa", "couch", 100, 100), 99);
+
+// The API route validates words, skips Jev for identical words and passes Jev's answer through.
+const route = async (query, ask) => {
+  const response = await scoreRoute(new Request("https://example.test/api/score?" + query), { ask });
+  return { status: response.status, body: await response.json(), cache: response.headers.get("cache-control") };
+};
+const noCall = async () => { throw new Error("Jev must not be called"); };
+assert.equal((await route("first=cat&second=two%20words", noCall)).status, 400);
+assert.equal((await route("first=cat", noCall)).status, 400);
+const same = await route("first=%20Dogs&second=dogs", noCall);
+assert.deepEqual([same.status, same.body.score, same.body.identical], [200, 100, true]);
+const asked = await route("first=Cat&second=lion", async (pairs) => {
+  assert.deepEqual(pairs, [["cat", "lion"]]);
+  return [{ first: "cat", second: "lion", forward: 76, reverse: 78, confidence: 0.7, score: 77, model: "jev-test" }];
+});
+assert.deepEqual([asked.status, asked.body.score, asked.body.identical], [200, 77, false]);
+assert.match(asked.cache, /s-maxage/);
+const unconfigured = await route("first=cat&second=lion", async () => { throw Object.assign(new Error("no key"), { status: 503 }); });
+assert.deepEqual([unconfigured.status, unconfigured.cache], [503, "no-store"]);
+log("Jev game score rule and API route checks passed");
