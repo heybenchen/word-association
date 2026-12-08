@@ -154,34 +154,46 @@ The saved responses can be compared offline with `npm run association:compare-lo
 
 ## Jev association comparison
 
-[Jev](https://typesafe.ai) answers typed questions with calibrated probabilities instead of generating text. Each pair becomes one score question whose instruction is “On a scale of 0-100 how associated are the words X and Y?”. It has ten levels labelled 0, 11, 22 … 100. The endpoint used allows at most ten levels and 16 questions per call. The score is Jev’s probability-weighted expected level rescaled to 0–100, so it is continuous. The run used `jev-1.14.0` through the `jevtypesafe.org` decide endpoint.
+[Jev](https://typesafe.ai) answers typed questions with calibrated probabilities instead of generating text. Each pair becomes one score question whose instruction is “On a scale of 0-100 how associated are the words X and Y?”. It has ten levels labelled 0, 11, 22 … 100, the most the API accepts for one score question. A 101-level question is rejected. The score is Jev’s probability-weighted expected level rescaled to 0–100, so it is continuous. The run used `jev-latest`, which resolved to `jev-1.14.0`, on the official API at `api.typesafe.ai`.
 
-A 10,000-token API allowance limited the run to 58 pairs from the 300 reserved assistant-reference pairs. A fixed SHA-256 order picks up to 15 pairs per 20-point reference band, plus cat/lion, rain/umbrella and violin/volcano. The 20–39 and 40–59 bands contain only 3 and 8 reserved pairs. All scorers are compared on the same 58 pairs. Intervals are 2,000-resample bootstrap 95% intervals.
+All 1,000 reference pairs and the 10 controls were scored, 16 questions per call. The run took 2.7 seconds with four calls in flight and used about 120,000 input tokens. Intervals are 1,000-resample bootstrap 95% intervals.
 
-| On 58 reserved pairs | Mean absolute error | 95% interval | Spearman | Within 20 points | Median score |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Game before endpoint correction | 22.85 | 18.9–27.3 | 0.656 | 55.2% | 93.5 |
-| Corrected game | 18.67 | 16.1–21.5 | 0.605 | 67.2% | 70.5 |
-| Local Qwen3-8B | 23.55 | 17.1–30.4 | 0.816 | 58.6% | 10.0 |
-| Jev | 8.32 | 7.0–9.7 | 0.957 | 98.3% | 59.6 |
+| Reserved 300 pairs | Mean absolute error | 95% interval | Spearman | Within 20 points | Median score | Pairs at least 95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Game before endpoint correction | 11.25 | 9.9–12.8 | 0.701 | 85.7% | 99.4 | 205 |
+| Corrected game | 15.63 | 14.7–16.6 | 0.659 | 78.3% | 78.2 | 8 |
+| Local Qwen3-8B | 15.19 | 13.2–17.4 | 0.839 | 80.0% | 75.0 | 67 |
+| Jev | 8.32 | 7.8–8.8 | 0.873 | 99.0% | 83.3 | 4 |
 
-Jev’s mean signed error stays within 9 points in every reference band. Qwen under-rates the 60–79 band by 45 points on average. The corrected game over-rates weak links by about 19 points and under-rates the 80–100 band by 18 points. That band includes the functional associations the endpoint correction deliberately moved down. Jev’s confidence correlates with smaller error (Spearman −0.50 between confidence and absolute error).
+| All 1,000 pairs | Mean absolute error | 95% interval | Spearman | Within 20 points |
+| --- | ---: | ---: | ---: | ---: |
+| Game before endpoint correction | 10.50 | 9.8–11.2 | 0.689 | 86.3% |
+| Corrected game | 16.01 | 15.4–16.6 | 0.654 | 74.8% |
+| Local Qwen3-8B | 14.84 | 13.7–16.0 | 0.834 | 80.4% |
+| Jev | 8.52 | 8.3–8.8 | 0.860 | 97.9% |
+
+Jev was not fitted on any of these pairs, so both tables are outside its training. The connection weights behind the game scores were fitted on the 700 non-reserved pairs. Jev’s mean signed error stays within 9 points of zero in every reference band. It rates weak links (0–19) about 7 points high and strong ones (80–100) about 9 points low. Qwen under-rates the 60–79 band by 45 points on average. The corrected game under-rates the 80–100 band by 16 points, which is where the endpoint correction deliberately moved functional associations down. Jev’s confidence correlates weakly with smaller error (Spearman −0.32 between confidence and absolute error).
+
+Jev is close to symmetric. The 36 pairs present in both orders differ by 3.9 points on average, compared with 11.8 for Qwen. The largest gap is fire/ice at 19.1 points. Carrot/rabbit scores 88.6 and rabbit/carrot 90.2, where Qwen gave 0 and 75.
 
 | Control pair | Corrected game | Local Qwen3-8B | Jev |
 | --- | ---: | ---: | ---: |
-| cat / cat | 100 | 100 | 99.1 |
-| sofa / couch | 99 | 95 | 97.1 |
-| dog / cat | 83.8 | 85 | 78.0 |
+| cat / cat | 100 | 100 | 98.9 |
+| sofa / couch | 99 | 95 | 96.4 |
+| dog / cat | 83.8 | 85 | 78.2 |
 | umbrella / rain | 75.9 | 85 | 92.0 |
-| day / night | 77.8 | 50 | 93.3 |
-| violin / volcano | 15.4 | 0 | 9.0 |
+| day / night | 77.8 | 50 | 92.6 |
+| violin / volcano | 15.4 | 0 | 8.6 |
 
-Identical words score 98.9–99.1, so Jev’s expected value never reaches exactly 100. The game’s rule reserving 100 for the same noun would have to be applied on top. Jev was asked the question the reference was written for. The game score instead keeps the top of the scale for near-identical words. Agreement with this reference therefore favours prompt-following scorers and does not measure game feel. Batch context shifts Jev slightly: cat/lion scored 77.3 in a three-pair test call and 75.2 in its batch of 16.
+Identical words score 98.8–99.0, so Jev’s expected value does not reach exactly 100. The game’s rule reserving 100 for the same noun would have to be applied on top. Jev was asked the question the reference was written for. The game score instead keeps the top of the scale for near-identical words. Agreement with this reference therefore favours prompt-following scorers and does not measure game feel.
 
-The scoring script reads the key from `JEV_API_KEY`, skips pairs already in the output file and never writes the key to disk. Each 16-pair call costs about 1,900 tokens.
+An earlier 58-pair run through a third-party endpoint reported the same model version. Its scores differed from the official run by 0.84 points on average and 3.0 at most. Batch context shifts individual scores by about that much.
+
+The scoring script reads the key from `TYPESAFE_API_KEY` and skips pairs already in the output file.
 
 ```sh
-JEV_API_KEY=... npm run association:jev -- benchmark/jev-association-responses.jsonl
+TYPESAFE_API_KEY=... npm run association:jev -- benchmark/jev-association-responses.jsonl --all
+TYPESAFE_API_KEY=... npm run association:jev -- benchmark/jev-association-controls.jsonl --controls
 npm run association:compare-jev
 npm run association:compare-jev -- --check
 ```

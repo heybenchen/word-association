@@ -45,10 +45,18 @@ def mae(a, b):
     return statistics.fmean(abs(x - y) for x, y in zip(a, b))
 
 
-def bootstrap(rows, key, fn, n=2000):
+def bootstrap(rows, key, fn, n=1000):
     rng = random.Random(7)
     vals = sorted(fn([rows[rng.randrange(len(rows))] for _ in rows], key) for _ in range(n))
     return [vals[int(0.025 * n)], vals[int(0.975 * n) - 1]]
+
+
+def reverse_order(jev):
+    pairs = sorted((a, b) for (a, b) in jev if (b, a) in jev and a < b)
+    diffs = sorted(((abs(jev[(a, b)]["score"] - jev[(b, a)]["score"]), a, b) for a, b in pairs), reverse=True)
+    return {"observedPairs": len(pairs), "meanAbsoluteDifference": statistics.fmean(d for d, _, _ in diffs),
+            "largestDifferences": [{"first": a, "second": b, "forward": jev[(a, b)]["score"], "reverse": jev[(b, a)]["score"]}
+                                   for _, a, b in diffs[:5]]}
 
 
 def build():
@@ -69,20 +77,25 @@ def build():
     def m_rho(rs, k):
         return spearman([r[k] for r in rs], [r["reference"] for r in rs])
 
-    scorers = {}
-    for k, label in SCORERS.items():
-        xs = [r[k] for r in rows]
-        bands = []
-        for lo, hi in BANDS:
-            sub = [r for r in rows if lo <= r["reference"] < hi]
-            bands.append({"band": f"{lo}-{min(hi, 100)}", "pairs": len(sub),
-                          "mae": m_mae(sub, k) if sub else None,
-                          "meanBias": statistics.fmean(r[k] - r["reference"] for r in sub) if sub else None})
-        scorers[k] = {"label": label, "mae": m_mae(rows, k), "maeCI95": bootstrap(rows, k, m_mae),
-                      "spearman": m_rho(rows, k), "spearmanCI95": bootstrap(rows, k, m_rho),
-                      "pearson": pearson(xs, ref), "within20": sum(abs(x - y) <= 20 for x, y in zip(xs, ref)) / len(rows),
+    def summarize(rs):
+        rref = [r["reference"] for r in rs]
+        out = {}
+        for k, label in SCORERS.items():
+            xs = [r[k] for r in rs]
+            bands = []
+            for lo, hi in BANDS:
+                sub = [r for r in rs if lo <= r["reference"] < hi]
+                bands.append({"band": f"{lo}-{min(hi, 100)}", "pairs": len(sub),
+                              "mae": m_mae(sub, k) if sub else None,
+                              "meanBias": statistics.fmean(r[k] - r["reference"] for r in sub) if sub else None})
+            out[k] = {"label": label, "pairs": len(rs), "mae": m_mae(rs, k), "maeCI95": bootstrap(rs, k, m_mae),
+                      "spearman": m_rho(rs, k), "spearmanCI95": bootstrap(rs, k, m_rho),
+                      "pearson": pearson(xs, rref), "within20": sum(abs(x - y) <= 20 for x, y in zip(xs, rref)) / len(rs),
                       "mean": statistics.fmean(xs), "median": statistics.median(xs),
                       "atLeast95": sum(x >= 95 for x in xs), "bands": bands}
+        return out
+
+    scorers = {"all": summarize(rows), "reserved300": summarize([r for r in rows if r["split"] == "test"])}
     keys = ["reference", *SCORERS]
     matrix = {a: {b: spearman([r[a] for r in rows], [r[b] for r in rows]) for b in keys} for a in keys}
     errs = [abs(r["jev"] - r["reference"]) for r in rows]
@@ -99,11 +112,13 @@ def build():
         "prompt": "On a scale of 0-100 how associated are the words X and Y?",
         "model": meta["model"],
         "method": "One Jev score question per pair with ten levels (0, 11, ..., 100). Score = expected level x 100/9.",
-        "sample": "Reserved (test) split of the assistant reference, stratified by reference band, plus cat/lion, rain/umbrella and violin/volcano.",
+        "endpoint": "https://api.typesafe.ai/v1/systemone",
+        "sample": "All 1,000 assistant-reference pairs; reserved300 is the 300-pair split held out from connection fitting.",
         "pairs": len(rows),
         "scorers": scorers,
         "spearmanMatrix": matrix,
         "jevConfidenceVsError": spearman([r["jevConfidence"] for r in rows], errs),
+        "reverseOrderConsistency": reverse_order(jev),
         "controls": controls,
     }
     return rows, report
@@ -136,10 +151,14 @@ def main():
         return
     for p, text in files.items():
         p.write_text(text)
-    print(f"{'Scorer':<22}{'MAE':>7}{'95% CI':>16}{'Spearman':>10}{'<=20':>7}{'median':>8}{'>=95':>6}")
-    for s in report["scorers"].values():
-        print(f"{s['label']:<22}{s['mae']:7.2f}{'[%.1f, %.1f]' % tuple(s['maeCI95']):>16}{s['spearman']:10.3f}"
-              f"{s['within20']:7.1%}{s['median']:8.1f}{s['atLeast95']:6d}")
+    for name, group in report["scorers"].items():
+        print(f"\n{name}")
+        print(f"{'Scorer':<22}{'MAE':>7}{'95% CI':>16}{'Spearman':>10}{'<=20':>7}{'median':>8}{'>=95':>6}")
+        for sc in group.values():
+            print(f"{sc['label']:<22}{sc['mae']:7.2f}{'[%.1f, %.1f]' % tuple(sc['maeCI95']):>16}{sc['spearman']:10.3f}"
+                  f"{sc['within20']:7.1%}{sc['median']:8.1f}{sc['atLeast95']:6d}")
+    ro = report["reverseOrderConsistency"]
+    print(f"{ro['observedPairs']} pairs in both orders, mean |forward - reverse| {ro['meanAbsoluteDifference']:.2f}")
     print(f"{report['pairs']} pairs; Jev confidence vs |error| Spearman {report['jevConfidenceVsError']:.3f}")
 
 
