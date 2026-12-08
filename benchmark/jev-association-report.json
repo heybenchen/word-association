@@ -1,0 +1,329 @@
+{
+  "prompt": "On a scale of 0-100 how associated are the words X and Y?",
+  "model": "jev-1.14.0",
+  "method": "One Jev score question per pair with ten levels (0, 11, ..., 100). Score = expected level x 100/9.",
+  "sample": "Reserved (test) split of the assistant reference, stratified by reference band, plus cat/lion, rain/umbrella and violin/volcano.",
+  "pairs": 58,
+  "scorers": {
+    "previous": {
+      "label": "Previous game rule",
+      "mae": 22.854724137931036,
+      "maeCI95": [
+        18.880362068965518,
+        27.32151724137931
+      ],
+      "spearman": 0.6559292656200195,
+      "spearmanCI95": [
+        0.43510296219946165,
+        0.7885443515977084
+      ],
+      "pearson": 0.8195514010420858,
+      "within20": 0.5517241379310345,
+      "mean": 74.2931379310345,
+      "median": 93.5395,
+      "atLeast95": 28,
+      "bands": [
+        {
+          "band": "0-20",
+          "pairs": 15,
+          "mae": 21.600133333333336,
+          "meanBias": 21.600133333333336
+        },
+        {
+          "band": "20-40",
+          "pairs": 3,
+          "mae": 54.336666666666666,
+          "meanBias": 54.336666666666666
+        },
+        {
+          "band": "40-60",
+          "pairs": 8,
+          "mae": 39.71425,
+          "meanBias": 39.71425
+        },
+        {
+          "band": "60-80",
+          "pairs": 16,
+          "mae": 23.431124999999998,
+          "meanBias": 17.625
+        },
+        {
+          "band": "80-100",
+          "pairs": 16,
+          "mae": 9.121875000000001,
+          "meanBias": 1.7047500000000002
+        }
+      ]
+    },
+    "corrected": {
+      "label": "Corrected game rule",
+      "mae": 18.672172413793106,
+      "maeCI95": [
+        16.1265,
+        21.494586206896553
+      ],
+      "spearman": 0.6048691164073969,
+      "spearmanCI95": [
+        0.3578106508192432,
+        0.7521056843897215
+      ],
+      "pearson": 0.8052111684572496,
+      "within20": 0.6724137931034483,
+      "mean": 59.559586206896554,
+      "median": 70.5295,
+      "atLeast95": 0,
+      "bands": [
+        {
+          "band": "0-20",
+          "pairs": 15,
+          "mae": 19.241866666666667,
+          "meanBias": 19.241866666666667
+        },
+        {
+          "band": "20-40",
+          "pairs": 3,
+          "mae": 31.966333333333335,
+          "meanBias": 31.966333333333335
+        },
+        {
+          "band": "40-60",
+          "pairs": 8,
+          "mae": 21.244999999999997,
+          "meanBias": 20.739749999999997
+        },
+        {
+          "band": "60-80",
+          "pairs": 16,
+          "mae": 13.818187500000002,
+          "meanBias": 0.2250625000000004
+        },
+        {
+          "band": "80-100",
+          "pairs": 16,
+          "mae": 19.213,
+          "meanBias": -18.411875000000002
+        }
+      ]
+    },
+    "llm": {
+      "label": "Local Qwen3-8B",
+      "mae": 23.551724137931036,
+      "maeCI95": [
+        17.137931034482758,
+        30.362068965517242
+      ],
+      "spearman": 0.81593930876759,
+      "spearmanCI95": [
+        0.6757133691871952,
+        0.9062687173310592
+      ],
+      "pearson": 0.7352499085363188,
+      "within20": 0.5862068965517241,
+      "mean": 32.672413793103445,
+      "median": 10.0,
+      "atLeast95": 6,
+      "bands": [
+        {
+          "band": "0-20",
+          "pairs": 15,
+          "mae": 3.2666666666666666,
+          "meanBias": -2.3333333333333335
+        },
+        {
+          "band": "20-40",
+          "pairs": 3,
+          "mae": 32.0,
+          "meanBias": -32.0
+        },
+        {
+          "band": "40-60",
+          "pairs": 8,
+          "mae": 33.375,
+          "meanBias": -31.625
+        },
+        {
+          "band": "60-80",
+          "pairs": 16,
+          "mae": 47.375,
+          "meanBias": -45.375
+        },
+        {
+          "band": "80-100",
+          "pairs": 16,
+          "mae": 12.25,
+          "meanBias": -11.875
+        }
+      ]
+    },
+    "jev": {
+      "label": "Jev",
+      "mae": 8.320172413793104,
+      "maeCI95": [
+        7.042413793103448,
+        9.684137931034481
+      ],
+      "spearman": 0.9570334530407506,
+      "spearmanCI95": [
+        0.9141238562440948,
+        0.9735791277868465
+      ],
+      "pearson": 0.9711707585302272,
+      "within20": 0.9827586206896551,
+      "mean": 51.77396551724138,
+      "median": 59.555,
+      "atLeast95": 1,
+      "bands": [
+        {
+          "band": "0-20",
+          "pairs": 15,
+          "mae": 6.741333333333333,
+          "meanBias": 6.741333333333333
+        },
+        {
+          "band": "20-40",
+          "pairs": 3,
+          "mae": 8.296666666666665,
+          "meanBias": -8.296666666666665
+        },
+        {
+          "band": "40-60",
+          "pairs": 8,
+          "mae": 10.07,
+          "meanBias": -4.32
+        },
+        {
+          "band": "60-80",
+          "pairs": 16,
+          "mae": 9.118125,
+          "meanBias": -6.479375
+        },
+        {
+          "band": "80-100",
+          "pairs": 16,
+          "mae": 8.131875,
+          "meanBias": -8.131875
+        }
+      ]
+    }
+  },
+  "spearmanMatrix": {
+    "reference": {
+      "reference": 1.0,
+      "previous": 0.6559292656200195,
+      "corrected": 0.6048691164073969,
+      "llm": 0.81593930876759,
+      "jev": 0.9570334530407506
+    },
+    "previous": {
+      "reference": 0.6559292656200195,
+      "previous": 1.0,
+      "corrected": 0.9808354871135124,
+      "llm": 0.689110174089565,
+      "jev": 0.6506806122433912
+    },
+    "corrected": {
+      "reference": 0.6048691164073969,
+      "previous": 0.9808354871135124,
+      "corrected": 1.0,
+      "llm": 0.6306765354335123,
+      "jev": 0.5917836874133071
+    },
+    "llm": {
+      "reference": 0.81593930876759,
+      "previous": 0.689110174089565,
+      "corrected": 0.6306765354335123,
+      "llm": 1.0,
+      "jev": 0.8198825798904625
+    },
+    "jev": {
+      "reference": 0.9570334530407506,
+      "previous": 0.6506806122433912,
+      "corrected": 0.5917836874133071,
+      "llm": 0.8198825798904625,
+      "jev": 1.0
+    }
+  },
+  "jevConfidenceVsError": -0.4953729865748229,
+  "controls": [
+    {
+      "first": "cat",
+      "second": "cat",
+      "corrected": 100,
+      "llm": 100,
+      "jev": 99.11,
+      "jevConfidence": 1
+    },
+    {
+      "first": "sofa",
+      "second": "couch",
+      "corrected": 99,
+      "llm": 95,
+      "jev": 97.11,
+      "jevConfidence": 0.92
+    },
+    {
+      "first": "lion",
+      "second": "lion",
+      "corrected": 100,
+      "llm": 100,
+      "jev": 99.11,
+      "jevConfidence": 1
+    },
+    {
+      "first": "teacher",
+      "second": "teacher",
+      "corrected": 100,
+      "llm": 100,
+      "jev": 98.89,
+      "jevConfidence": 1
+    },
+    {
+      "first": "rain",
+      "second": "rain",
+      "corrected": 100,
+      "llm": 100,
+      "jev": 99.0,
+      "jevConfidence": 0.96
+    },
+    {
+      "first": "dog",
+      "second": "cat",
+      "corrected": 83.79425733765207,
+      "llm": 85,
+      "jev": 78.0,
+      "jevConfidence": 0.69
+    },
+    {
+      "first": "umbrella",
+      "second": "rain",
+      "corrected": 75.85729935668479,
+      "llm": 85,
+      "jev": 92.0,
+      "jevConfidence": 0.81
+    },
+    {
+      "first": "violin",
+      "second": "volcano",
+      "corrected": 15.383692052339578,
+      "llm": 0,
+      "jev": 9.0,
+      "jevConfidence": 0.76
+    },
+    {
+      "first": "cheese",
+      "second": "galaxy",
+      "corrected": 20.348387587660408,
+      "llm": 0,
+      "jev": 7.89,
+      "jevConfidence": 0.75
+    },
+    {
+      "first": "day",
+      "second": "night",
+      "corrected": 77.77384642882001,
+      "llm": 50,
+      "jev": 93.33,
+      "jevConfidence": 0.78
+    }
+  ]
+}

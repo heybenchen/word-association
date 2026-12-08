@@ -1,0 +1,11 @@
+first,second,corrected,llm,jev,jevConfidence
+cat,cat,100,100,99.11,1
+sofa,couch,99,95,97.11,0.92
+lion,lion,100,100,99.11,1
+teacher,teacher,100,100,98.89,1
+rain,rain,100,100,99.0,0.96
+dog,cat,83.794,85,78.0,0.69
+umbrella,rain,75.857,85,92.0,0.81
+violin,volcano,15.384,0,9.0,0.76
+cheese,galaxy,20.348,0,7.89,0.75
+day,night,77.774,50,93.33,0.78
