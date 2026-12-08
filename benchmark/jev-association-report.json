@@ -7,59 +7,8 @@
   "pairs": 1000,
   "scorers": {
     "all": {
-      "previous": {
-        "label": "Previous game rule",
-        "pairs": 1000,
-        "mae": 10.498012,
-        "maeCI95": [
-          9.810405999999999,
-          11.178589
-        ],
-        "spearman": 0.688897609523375,
-        "spearmanCI95": [
-          0.6449318113427408,
-          0.7273814128708763
-        ],
-        "pearson": 0.9265222429415646,
-        "within20": 0.863,
-        "mean": 79.74219599999999,
-        "median": 98.91300000000001,
-        "atLeast95": 640,
-        "bands": [
-          {
-            "band": "0-20",
-            "pairs": 199,
-            "mae": 17.216010050251256,
-            "meanBias": 17.201688442211054
-          },
-          {
-            "band": "20-40",
-            "pairs": 7,
-            "mae": 40.54571428571428,
-            "meanBias": 40.39371428571428
-          },
-          {
-            "band": "40-60",
-            "pairs": 23,
-            "mae": 36.93460869565217,
-            "meanBias": 33.545826086956524
-          },
-          {
-            "band": "60-80",
-            "pairs": 71,
-            "mae": 21.527169014084507,
-            "meanBias": 12.790802816901408
-          },
-          {
-            "band": "80-100",
-            "pairs": 700,
-            "mae": 6.300401428571429,
-            "meanBias": 1.760861428571428
-          }
-        ]
-      },
-      "corrected": {
-        "label": "Corrected game rule",
+      "game": {
+        "label": "Game",
         "pairs": 1000,
         "mae": 16.01117,
         "maeCI95": [
@@ -106,57 +55,6 @@
             "pairs": 700,
             "mae": 16.09504142857143,
             "meanBias": -15.842889999999999
-          }
-        ]
-      },
-      "llm": {
-        "label": "Local Qwen3-8B",
-        "pairs": 1000,
-        "mae": 14.838,
-        "maeCI95": [
-          13.722,
-          16.042
-        ],
-        "spearman": 0.8342696234112811,
-        "spearmanCI95": [
-          0.8085000509443893,
-          0.8581942611711801
-        ],
-        "pearson": 0.8668740464636344,
-        "within20": 0.804,
-        "mean": 58.88,
-        "median": 75.0,
-        "atLeast95": 216,
-        "bands": [
-          {
-            "band": "0-20",
-            "pairs": 199,
-            "mae": 3.3165829145728645,
-            "meanBias": -2.9346733668341707
-          },
-          {
-            "band": "20-40",
-            "pairs": 7,
-            "mae": 30.571428571428573,
-            "meanBias": -30.571428571428573
-          },
-          {
-            "band": "40-60",
-            "pairs": 23,
-            "mae": 34.95652173913044,
-            "meanBias": -28.956521739130434
-          },
-          {
-            "band": "60-80",
-            "pairs": 71,
-            "mae": 45.53521126760563,
-            "meanBias": -44.80281690140845
-          },
-          {
-            "band": "80-100",
-            "pairs": 700,
-            "mae": 14.18142857142857,
-            "meanBias": -13.712857142857143
           }
         ]
       },
@@ -264,59 +162,8 @@
       }
     },
     "reserved300": {
-      "previous": {
-        "label": "Previous game rule",
-        "pairs": 300,
-        "mae": 11.252226666666667,
-        "maeCI95": [
-          9.906343333333332,
-          12.750273333333332
-        ],
-        "spearman": 0.7007674207376563,
-        "spearmanCI95": [
-          0.625059966597446,
-          0.7657710032530267
-        ],
-        "pearson": 0.9194264527814421,
-        "within20": 0.8566666666666667,
-        "mean": 81.00434666666666,
-        "median": 99.41550000000001,
-        "atLeast95": 205,
-        "bands": [
-          {
-            "band": "0-20",
-            "pairs": 59,
-            "mae": 17.835101694915252,
-            "meanBias": 17.796118644067796
-          },
-          {
-            "band": "20-40",
-            "pairs": 3,
-            "mae": 54.336666666666666,
-            "meanBias": 54.336666666666666
-          },
-          {
-            "band": "40-60",
-            "pairs": 8,
-            "mae": 39.71425,
-            "meanBias": 39.71425
-          },
-          {
-            "band": "60-80",
-            "pairs": 22,
-            "mae": 23.733,
-            "meanBias": 16.644090909090906
-          },
-          {
-            "band": "80-100",
-            "pairs": 208,
-            "mae": 6.348783653846154,
-            "meanBias": 2.7424951923076923
-          }
-        ]
-      },
-      "corrected": {
-        "label": "Corrected game rule",
+      "game": {
+        "label": "Game",
         "pairs": 300,
         "mae": 15.632993333333333,
         "maeCI95": [
@@ -363,57 +210,6 @@
             "pairs": 208,
             "mae": 15.131326923076925,
             "meanBias": -14.870923076923077
-          }
-        ]
-      },
-      "llm": {
-        "label": "Local Qwen3-8B",
-        "pairs": 300,
-        "mae": 15.186666666666667,
-        "maeCI95": [
-          13.186666666666667,
-          17.39666666666667
-        ],
-        "spearman": 0.83868581964418,
-        "spearmanCI95": [
-          0.7915759898338448,
-          0.8758208979115957
-        ],
-        "pearson": 0.8583886496243979,
-        "within20": 0.8,
-        "mean": 58.13333333333333,
-        "median": 75.0,
-        "atLeast95": 67,
-        "bands": [
-          {
-            "band": "0-20",
-            "pairs": 59,
-            "mae": 3.2033898305084745,
-            "meanBias": -2.9661016949152543
-          },
-          {
-            "band": "20-40",
-            "pairs": 3,
-            "mae": 32.0,
-            "meanBias": -32.0
-          },
-          {
-            "band": "40-60",
-            "pairs": 8,
-            "mae": 33.375,
-            "meanBias": -31.625
-          },
-          {
-            "band": "60-80",
-            "pairs": 22,
-            "mae": 46.5,
-            "meanBias": -45.04545454545455
-          },
-          {
-            "band": "80-100",
-            "pairs": 208,
-            "mae": 14.33173076923077,
-            "meanBias": -13.841346153846153
           }
         ]
       },
@@ -524,49 +320,25 @@
   "spearmanMatrix": {
     "reference": {
       "reference": 1.0,
-      "previous": 0.688897609523375,
-      "corrected": 0.6544843567457851,
-      "llm": 0.8342696234112811,
+      "game": 0.6544843567457851,
       "jev": 0.8598287336033391,
       "jevCal": 0.8850095368351751
     },
-    "previous": {
-      "reference": 0.688897609523375,
-      "previous": 1.0,
-      "corrected": 0.9557340194652358,
-      "llm": 0.6789825136081433,
-      "jev": 0.6694479094221599,
-      "jevCal": 0.6935435887396041
-    },
-    "corrected": {
+    "game": {
       "reference": 0.6544843567457851,
-      "previous": 0.9557340194652358,
-      "corrected": 1.0,
-      "llm": 0.6538498006790886,
+      "game": 1.0,
       "jev": 0.6198239125998708,
       "jevCal": 0.6455161683223133
     },
-    "llm": {
-      "reference": 0.8342696234112811,
-      "previous": 0.6789825136081433,
-      "corrected": 0.6538498006790886,
-      "llm": 1.0,
-      "jev": 0.8431988720976061,
-      "jevCal": 0.8506662355511158
-    },
     "jev": {
       "reference": 0.8598287336033391,
-      "previous": 0.6694479094221599,
-      "corrected": 0.6198239125998708,
-      "llm": 0.8431988720976061,
+      "game": 0.6198239125998708,
       "jev": 1.0,
       "jevCal": 0.9488713660445943
     },
     "jevCal": {
       "reference": 0.8850095368351751,
-      "previous": 0.6935435887396041,
-      "corrected": 0.6455161683223133,
-      "llm": 0.8506662355511158,
+      "game": 0.6455161683223133,
       "jev": 0.9488713660445943,
       "jevCal": 1.0
     }
@@ -612,80 +384,60 @@
     {
       "first": "cat",
       "second": "cat",
-      "corrected": 100,
-      "llm": 100,
       "jev": 98.89,
       "jevConfidence": 1.0
     },
     {
       "first": "sofa",
       "second": "couch",
-      "corrected": 99,
-      "llm": 95,
       "jev": 96.44,
       "jevConfidence": 0.9
     },
     {
       "first": "lion",
       "second": "lion",
-      "corrected": 100,
-      "llm": 100,
       "jev": 99.0,
       "jevConfidence": 1.0
     },
     {
       "first": "teacher",
       "second": "teacher",
-      "corrected": 100,
-      "llm": 100,
       "jev": 98.78,
       "jevConfidence": 0.96
     },
     {
       "first": "rain",
       "second": "rain",
-      "corrected": 100,
-      "llm": 100,
       "jev": 99.0,
       "jevConfidence": 1.0
     },
     {
       "first": "dog",
       "second": "cat",
-      "corrected": 83.79425733765207,
-      "llm": 85,
       "jev": 78.22,
       "jevConfidence": 0.71
     },
     {
       "first": "umbrella",
       "second": "rain",
-      "corrected": 75.85729935668479,
-      "llm": 85,
       "jev": 92.0,
       "jevConfidence": 0.81
     },
     {
       "first": "violin",
       "second": "volcano",
-      "corrected": 15.383692052339578,
-      "llm": 0,
       "jev": 8.56,
       "jevConfidence": 0.73
     },
     {
       "first": "cheese",
       "second": "galaxy",
-      "corrected": 20.348387587660408,
-      "llm": 0,
       "jev": 8.22,
       "jevConfidence": 0.75
     },
     {
       "first": "day",
       "second": "night",
-      "corrected": 77.77384642882001,
-      "llm": 50,
       "jev": 92.56,
       "jevConfidence": 0.76
     }
@@ -706,20 +458,6 @@
         "rawSpearman": 0.9022139814327712,
         "calibratedMae": 2.9582022353658375,
         "calibratedSpearman": 0.9022139814327712,
-        "calibratedWithin20": 0.9966666666666667
-      },
-      "definition": {
-        "rawMae": 11.6918,
-        "rawSpearman": 0.8832205058557645,
-        "calibratedMae": 3.2106859418490754,
-        "calibratedSpearman": 0.8832115955195121,
-        "calibratedWithin20": 0.99
-      },
-      "levels": {
-        "rawMae": 14.469433333333333,
-        "rawSpearman": 0.8736536018629332,
-        "calibratedMae": 3.093646363886113,
-        "calibratedSpearman": 0.8736697712200058,
         "calibratedWithin20": 0.9966666666666667
       }
     }
@@ -888,13 +626,9 @@
       "mae": 2.5890981911907316,
       "spearman": 0.8728133554656528
     },
-    "corrected": {
+    "game": {
       "mae": 15.547437500000001,
       "spearman": 0.6176450994244362
-    },
-    "llm": {
-      "mae": 14.3875,
-      "spearman": 0.7895914619639494
     }
   }
 }

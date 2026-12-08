@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
-"""Compare Jev 0-100 association scores with the other scorers.
+"""Compare Jev 0-100 association scores with the game score.
 
-Joins benchmark/jev-association-responses.jsonl (the baseline prompt) and the
-prompt variants (-examples, -definition, -levels .jsonl) with the per-pair
-results of the previous game rule, the corrected game rule and local Qwen3-8B,
+Joins benchmark/jev-association-responses.jsonl (the baseline prompt) and
+-examples.jsonl (the same question with 20 rated examples in the state) with
+the game's per-pair results in benchmark/assistant-association-results.csv,
 then writes benchmark/jev-association-results.csv, -controls.csv and
--report.json. Each Jev variant also gets an isotonic calibration fitted on the
+-report.json. Each prompt also gets an isotonic calibration fitted on the
 training split, excluding the 20 example pairs, and is evaluated on the 300
 reserved pairs. "jevCal" (examples prompt + calibration) is the recommended
-scorer; its scores on training pairs are in-sample.
-All scorers are compared on exactly the pairs Jev scored, against the
-assistant reference ratings. Pass --check to verify the saved files instead.
+scorer; its scores on training pairs are in-sample. Earlier comparisons with
+retired scorers are recorded in docs/experiments.md and benchmark/archive/.
+Pass --check to verify the saved files instead.
 """
 import csv, json, pathlib, random, statistics, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 B = ROOT / "benchmark"
-SCORERS = {"previous": "Previous game rule", "corrected": "Corrected game rule",
-           "llm": "Local Qwen3-8B", "jev": "Jev", "jevCal": "Jev, examples + calibration"}
-VARIANTS = {"baseline": "jev-association-responses.jsonl", "examples": "jev-association-examples.jsonl",
-            "definition": "jev-association-definition.jsonl", "levels": "jev-association-levels.jsonl"}
+SCORERS = {"game": "Game", "jev": "Jev", "jevCal": "Jev, examples + calibration"}
+VARIANTS = {"baseline": "jev-association-responses.jsonl", "examples": "jev-association-examples.jsonl"}
+GAME = B / "assistant-association-results.csv"
 BANDS = [(0, 20), (20, 40), (40, 60), (60, 80), (80, 101)]
 
 
@@ -105,17 +104,16 @@ def build():
     jev = load_jsonl(VARIANTS["baseline"])
     variants = {v: load_jsonl(f) for v, f in VARIANTS.items()}
     anchors = {(e["first"], e["second"]) for e in json.load(open(B / "jev-association-anchors.json"))["examples"]}
-    ref_of = {(r["first"], r["second"]): float(r["reference"]) for r in csv.DictReader(open(B / "local-llm-association-results.csv"))}
-    split_of = {(r["first"], r["second"]): r["split"] for r in csv.DictReader(open(B / "local-llm-association-results.csv"))}
+    ref_of = {(r["first"], r["second"]): float(r["reference"]) for r in csv.DictReader(open(GAME))}
+    split_of = {(r["first"], r["second"]): r["split"] for r in csv.DictReader(open(GAME))}
     fit_keys = [k for k in ref_of if split_of[k] == "train" and k not in anchors]
     calibration = {v: isotonic([variants[v][k]["score"] for k in fit_keys], [ref_of[k] for k in fit_keys]) for v in VARIANTS}
     rows = []
-    for r in csv.DictReader(open(B / "local-llm-association-results.csv")):
+    for r in csv.DictReader(open(GAME)):
         j = jev.get((r["first"], r["second"]))
         if j:
             rows.append({"first": r["first"], "second": r["second"], "reference": float(r["reference"]),
-                         "split": r["split"], "previous": float(r["previous"]), "corrected": float(r["corrected"]),
-                         "llm": float(r["llm"]), "jev": j["score"], "jevConfidence": j["confidence"],
+                         "split": r["split"], "game": float(r["game"]), "jev": j["score"], "jevConfidence": j["confidence"],
                          "jevExamples": variants["examples"][(r["first"], r["second"])]["score"],
                          "jevCal": interp(variants["examples"][(r["first"], r["second"])]["score"], calibration["examples"])})
     assert len(rows) == len(jev), "every Jev pair must have comparison scores"
@@ -161,20 +159,16 @@ def build():
     by_key = {(r["first"], r["second"]): r for r in rows}
     blind_cmp = {"pairs": len(bkeys), "note": blind["method"]}
     for name, xs in [("claude", [b["claude"] for b in blind["ratings"]]), ("jev", [by_key[k]["jev"] for k in bkeys]),
-                     ("jevCal", [by_key[k]["jevCal"] for k in bkeys]), ("corrected", [by_key[k]["corrected"] for k in bkeys]),
-                     ("llm", [by_key[k]["llm"] for k in bkeys])]:
+                     ("jevCal", [by_key[k]["jevCal"] for k in bkeys]), ("game", [by_key[k]["game"] for k in bkeys])]:
         blind_cmp[name] = {"mae": mae(xs, bref), "spearman": spearman(xs, bref)}
     keys = ["reference", *SCORERS]
     matrix = {a: {b: spearman([r[a] for r in rows], [r[b] for r in rows]) for b in keys} for a in keys}
     errs = [abs(r["jev"] - r["reference"]) for r in rows]
     controls = []
-    llm_controls = {(c["first"], c["second"]): c for c in json.load(open(B / "local-llm-association-report.json"))["controls"]}
     cpath = B / "jev-association-controls.jsonl"
     if cpath.exists():
         for j in map(json.loads, cpath.read_text().splitlines()):
-            c = llm_controls.get((j["first"], j["second"]), {})
-            controls.append({"first": j["first"], "second": j["second"], "corrected": c.get("corrected"),
-                             "llm": c.get("llm"), "jev": j["score"], "jevConfidence": j["confidence"]})
+            controls.append({"first": j["first"], "second": j["second"], "jev": j["score"], "jevConfidence": j["confidence"]})
     meta = json.loads((B / "jev-association-responses.jsonl").read_text().splitlines()[0])
     report = {
         "prompt": "On a scale of 0-100 how associated are the words X and Y?",
@@ -199,8 +193,7 @@ def build():
 def write_csv(rows):
     import io
     out = io.StringIO()
-    w = csv.DictWriter(out, ["first", "second", "reference", "split", "previous", "corrected", "llm", "jev", "jevConfidence",
-                             "jevExamples", "jevCal"],
+    w = csv.DictWriter(out, ["first", "second", "reference", "split", "game", "jev", "jevConfidence", "jevExamples", "jevCal"],
                        lineterminator="\n")
     w.writeheader()
     for r in rows:
@@ -210,8 +203,8 @@ def write_csv(rows):
 
 def main():
     rows, report = build()
-    ctl = "first,second,corrected,llm,jev,jevConfidence\n" + "".join(
-        f"{c['first']},{c['second']},{round(c['corrected'], 3)},{c['llm']},{c['jev']},{c['jevConfidence']}\n"
+    ctl = "first,second,jev,jevConfidence\n" + "".join(
+        f"{c['first']},{c['second']},{c['jev']},{c['jevConfidence']}\n"
         for c in report["controls"])
     files = {B / "jev-association-results.csv": write_csv(rows),
              B / "jev-association-controls.csv": ctl,
@@ -234,7 +227,7 @@ def main():
     for v, t in report["promptVariants"]["results"].items():
         print(f"{v:<12}{t['rawMae']:6.2f} {t['rawSpearman']:.3f} -> {t['calibratedMae']:5.2f} {t['calibratedSpearman']:.3f}")
     cb = report["claudeBlind"]
-    print(f"\nBlind Claude ratings, {cb['pairs']} reserved pairs: " + ", ".join(f"{k} MAE {cb[k]['mae']:.2f} rho {cb[k]['spearman']:.3f}" for k in ["claude", "jev", "jevCal", "corrected", "llm"]))
+    print(f"\nBlind Claude ratings, {cb['pairs']} reserved pairs: " + ", ".join(f"{k} MAE {cb[k]['mae']:.2f} rho {cb[k]['spearman']:.3f}" for k in ["claude", "jev", "jevCal", "game"]))
     ro = report["reverseOrderConsistency"]
     print(f"{ro['observedPairs']} pairs in both orders, mean |forward - reverse| {ro['meanAbsoluteDifference']:.2f}")
     print(f"{report['pairs']} pairs; Jev confidence vs |error| Spearman {report['jevConfidenceVsError']:.3f}")

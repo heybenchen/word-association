@@ -79,7 +79,7 @@
     <section class="reading-section" id="test" aria-labelledby="test-title">
       <div class="section-heading">
         <h2 id="test-title">Compare scores</h2>
-        <p>Current game scores alongside recorded Qwen3-8B ratings for 1,000 noun pairs.</p>
+        <p>Current game scores alongside recorded Jev ratings for 1,000 noun pairs.</p>
       </div>
       <div class="panel test-panel">
         <div id="sample-results" aria-busy="true">
@@ -87,16 +87,16 @@
           <div id="test-table" hidden>
             <p id="group-description" class="group-description"></p>
             <div class="benchmark-metrics">
-              <div><span id="error-label">Mean gap from Qwen</span><strong id="new-error"></strong></div>
+              <div><span id="error-label">Mean gap from Jev</span><strong id="new-error"></strong></div>
               <div><span id="ranking-label">Median game score</span><strong id="new-ranking"></strong></div>
             </div>
             <fieldset class="benchmark-filter">
-              <legend id="rating-range-label">Qwen rating range</legend>
-              <div id="group-buttons" class="groups" role="group" aria-label="Qwen rating range"></div>
+              <legend id="rating-range-label">Jev rating range</legend>
+              <div id="group-buttons" class="groups" role="group" aria-label="Jev rating range"></div>
             </fieldset>
             <div class="table-wrap">
-              <table id="pair-table" aria-label="Game and Qwen scores">
-                <thead><tr><th scope="col">Word pair</th><th id="score-heading-0" class="score-column" scope="col">Game</th><th id="score-heading-1" class="score-column" scope="col">Qwen3-8B</th><th scope="col">Compare</th></tr></thead>
+              <table id="pair-table" aria-label="Game and Jev scores">
+                <thead><tr><th scope="col">Word pair</th><th id="score-heading-0" class="score-column" scope="col">Game</th><th id="score-heading-1" class="score-column" scope="col">Jev</th><th scope="col">Compare</th></tr></thead>
                 <tbody id="pair-rows"></tbody>
               </table>
             </div>
