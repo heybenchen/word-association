@@ -171,18 +171,15 @@ tr:last-child td { border-bottom: 0; }
 .result[data-state="empty"] .gauge-reading strong,
 .result[data-state="error"] .gauge-reading strong { color: #6f6b8f; }
 .result[data-state="empty"] .result-caption { font-size: 1.125rem; }
-/* While calculating, the needle sweeps back and forth and the number rolls; then it settles on the score. */
+/* While calculating, the empty track and caption pulse gently; the score then fills the gauge. */
 @property --angle { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
-.gauge { transition: --angle .8s cubic-bezier(.2, .8, .2, 1); }
-.result[data-state="loading"] .gauge { animation: sweep 1.3s ease-in-out infinite alternate; }
-.result[data-state="loading"] .arc::before { opacity: .7; }
+.gauge { transition: --angle .7s cubic-bezier(.2, .8, .2, 1); }
+.result[data-state="loading"] .arc, .result[data-state="loading"] .result-caption { animation: breathe 1s ease-in-out infinite alternate; }
 .result[data-state="loading"] .gauge-reading strong { color: #8f8aae; }
-.result[data-state="loading"] .result-caption { animation: breathe 1.3s ease-in-out infinite alternate; }
-@keyframes sweep { from { --angle: 12deg; } to { --angle: 168deg; } }
-@keyframes breathe { from { opacity: .55; } to { opacity: 1; } }
+@keyframes breathe { from { opacity: .5; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .gauge { transition: none; }
-  .result[data-state="loading"] .gauge, .result[data-state="loading"] .result-caption { animation: none; }
+  .result[data-state="loading"] .arc, .result[data-state="loading"] .result-caption { animation: none; }
 }
 /* Short screens such as the iPhone SE: tighter spacing so the score card keeps more room. */
 @media (max-height: 620px) {

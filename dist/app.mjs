@@ -22,36 +22,12 @@ async function fetchGameScore(first, second) {
 }
 let latestRequest = 0;
 
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let rolling = null;
-
 // state: "empty" before the first comparison, "loading" while waiting, "error" with no score, or "scored".
+// While loading the gauge empties; when the score arrives it fills up to it.
 function displayScore(score, caption, meaning = null, state = score === null ? "error" : "scored") {
-  const gauge = get("gauge");
-  const angle = `${(score ?? 0) * 1.8}deg`;
-  const settling = resultPanel.dataset.state === "loading" && state !== "loading";
-  if (settling) {
-    // Stop the sweep where the needle is now, then glide from there to the score on the next frame.
-    gauge.style.setProperty("--angle", getComputedStyle(gauge).getPropertyValue("--angle"));
-  }
-  clearInterval(rolling);
   resultPanel.dataset.state = state;
-  const scoreText = get("score");
-  if (state === "loading") {
-    scoreText.textContent = "…";
-    if (!reducedMotion.matches) {
-      // The number follows the sweeping needle, like a meter searching for its reading.
-      rolling = setInterval(() => {
-        scoreText.textContent = String(Math.round(parseFloat(getComputedStyle(gauge).getPropertyValue("--angle")) / 1.8));
-      }, 50);
-    }
-  } else {
-    scoreText.textContent = score !== null ? formatScore(score) : state === "empty" ? "?" : "–";
-  }
-  if (settling) requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (resultPanel.dataset.state === state) gauge.style.setProperty("--angle", angle);
-  }));
-  else gauge.style.setProperty("--angle", angle);
+  get("score").textContent = score !== null ? formatScore(score) : { loading: "…", empty: "?" }[state] ?? "–";
+  get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
   get("result-caption").textContent = caption;
   get("meaning-text").textContent = meaning ?? "";
   get("shared-meaning").hidden = !meaning;
