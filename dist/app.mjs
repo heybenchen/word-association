@@ -22,11 +22,36 @@ async function fetchGameScore(first, second) {
 }
 let latestRequest = 0;
 
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let rolling = null;
+
 // state: "empty" before the first comparison, "loading" while waiting, "error" with no score, or "scored".
 function displayScore(score, caption, meaning = null, state = score === null ? "error" : "scored") {
+  const gauge = get("gauge");
+  const angle = `${(score ?? 0) * 1.8}deg`;
+  const settling = resultPanel.dataset.state === "loading" && state !== "loading";
+  if (settling) {
+    // Stop the sweep where the needle is now, then glide from there to the score on the next frame.
+    gauge.style.setProperty("--angle", getComputedStyle(gauge).getPropertyValue("--angle"));
+  }
+  clearInterval(rolling);
   resultPanel.dataset.state = state;
-  get("score").textContent = score !== null ? formatScore(score) : state === "loading" ? "…" : state === "empty" ? "?" : "–";
-  get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
+  const scoreText = get("score");
+  if (state === "loading") {
+    scoreText.textContent = "…";
+    if (!reducedMotion.matches) {
+      // The number follows the sweeping needle, like a meter searching for its reading.
+      rolling = setInterval(() => {
+        scoreText.textContent = String(Math.round(parseFloat(getComputedStyle(gauge).getPropertyValue("--angle")) / 1.8));
+      }, 50);
+    }
+  } else {
+    scoreText.textContent = score !== null ? formatScore(score) : state === "empty" ? "?" : "–";
+  }
+  if (settling) requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (resultPanel.dataset.state === state) gauge.style.setProperty("--angle", angle);
+  }));
+  else gauge.style.setProperty("--angle", angle);
   get("result-caption").textContent = caption;
   get("meaning-text").textContent = meaning ?? "";
   get("shared-meaning").hidden = !meaning;
@@ -49,7 +74,7 @@ async function compare() {
   const request = ++latestRequest;
   clearError();
   resultPanel.setAttribute("aria-busy", "true");
-  displayScore(null, "Comparing words…", null, "loading");
+  displayScore(null, "Measuring the distance…", null, "loading");
 
   try {
     const words = inputs.map((input) => input.value);
@@ -82,7 +107,6 @@ async function compare() {
       return;
     }
 
-    displayScore(null, "Asking Jev…", null, "loading");
     const game = await fetchGameScore(...result.words);
     if (request !== latestRequest) return;
     displayScore(game.score, result.words.join(" · "), result.sharedMeaning);
@@ -114,6 +138,7 @@ for (const button of document.querySelectorAll(".random")) {
     const index = Number(button.dataset.field);
     const other = inputs[1 - index].value.trim().toLowerCase();
     inputs[index].value = pickNoun([other, inputs[index].value.trim().toLowerCase()]);
+    button.blur();
     clearError();
     if (other) void compare();
   });

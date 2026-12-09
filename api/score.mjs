@@ -17,7 +17,7 @@ export async function GET(request, { ask = askJev } = {}) {
     return json(200, { ...result, identical: false }, cache);
   } catch (error) {
     console.error("Score request failed:", error.message);
-    const body = { error: error.status === 503 ? "Scoring is not configured." : "Jev could not score this pair." };
+    const body = { error: error.status === 503 ? "Scoring is not configured." : "This pair could not be scored. Try again." };
     // Preview deployments sit behind Vercel Authentication, so they can show the upstream reason.
     if (process.env.VERCEL_ENV === "preview") body.detail = error.message;
     return json(error.status ?? 502, body);
