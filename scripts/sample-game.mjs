@@ -1,7 +1,7 @@
 // Build the checked-in sample from the pinned USF Appendix A mirror.
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { gameScore } from "./legacy-game.mjs";
+import { gameScore } from "../dist/game.mjs";
 
 const source = "https://raw.githubusercontent.com/teonbrooks/free_association/ae69057740258e9514f7fac9681976151b601e41/free/free_association.txt";
 const hash = value => createHash("sha256").update(value).digest("hex");

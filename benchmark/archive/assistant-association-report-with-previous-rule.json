@@ -1,0 +1,31 @@
+{
+  "prompt": "on a scale of 0-100 how associated are the words X and Y",
+  "source": "Assistant judgments authored in this conversation, before evaluating the game on these pairs.",
+  "training": 681,
+  "test": 300,
+  "excludedFromTraining": 19,
+  "all": {
+    "previous": {
+      "pairs": 1000,
+      "mae": 35.611033411226444,
+      "within20": 0.322
+    },
+    "updated": {
+      "pairs": 1000,
+      "mae": 16.011171778256223,
+      "within20": 0.748
+    }
+  },
+  "heldOut": {
+    "previous": {
+      "pairs": 300,
+      "mae": 34.04871285836224,
+      "within20": 0.33666666666666667
+    },
+    "updated": {
+      "pairs": 300,
+      "mae": 15.633003662173072,
+      "within20": 0.7833333333333333
+    }
+  }
+}

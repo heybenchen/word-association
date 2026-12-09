@@ -1,5 +1,5 @@
 import { features, predict, nounFeatures } from "./combine.mjs";
-import { gameFeatures, scoreResponseFrequency, gameScore } from "./game.mjs";
+import { gameScore } from "./game.mjs";
 import nounWeights from "./noun-weights.mjs";
 const validWord = /^[a-z]+(?:[-'][a-z]+)*$/;
 const sharedSenseFloor = 92;
@@ -76,11 +76,9 @@ export function createModel(loadShard, loadContextShard) {
       ...taxonomy };
     let score = useParagram && !sameWord ? predict(signals, taxonomy ? nounWeights : undefined) : similarity.score;
     if (sharedMeaning) score = Math.max(sharedSenseFloor, score);
-    const inputs = nounsOnly ? gameFeatures(score, context, glove, b[4]) : null;
     return { status: "ok", words, source, cosine: similarity.cosine, baseScore: similarity.score,
       score, sharedMeaning, signals, context,
-      ...(nounsOnly && { gameFeatures: inputs, responseFrequency: scoreResponseFrequency(inputs),
-        ...gameScore(words, score, context, glove, taxonomy) }) };
+      ...(nounsOnly && gameScore(words, score, context, glove, taxonomy)) };
   }
 
   async function relatedness(first, second) {

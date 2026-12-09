@@ -4,9 +4,6 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { createModel } from "../dist/similarity.mjs";
 import { connectionFeatures, connectionScore } from "../dist/game.mjs";
-import { gameScore as legacyGame } from "./legacy-game.mjs";
-import legacyWeights from "../dist/weights.mjs";
-import { predict } from "../dist/combine.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 const reference = await read("../benchmark/assistant-association.csv");
@@ -33,14 +30,12 @@ for (const row of sample) {
   const result = await model.compare(...row.words);
   assert.equal(result.status, "ok", row.words.join("/"));
   assert.ok(result.combined < 99.95, "Distinct nouns must not display 100: " + row.words.join("/"));
-  const signals = Object.fromEntries(Object.keys(legacyWeights).map(key => [key, result.signals[key]]));
-  const oldMeaning = Math.max(result.sharedMeaning ? 92 : 0,
-    result.source === "paragram" ? predict(signals, legacyWeights) : result.baseScore);
-  const oldGame = legacyGame(row.words, oldMeaning, result.context).combined;
-  const baseline = legacyGame(row.words, result.score, result.context).combined;
+  // The other game candidates (meaning, context blend, clue minimum) bound the fitted association from below.
+  const { breakdown } = result;
+  const floor = Math.max(breakdown.meaning, breakdown.contextBlend, breakdown.clueMinimum ?? 0);
   const split = testCues.has(row.words[0]) ? "test"
     : testKeys.has(canonical(row.words)) ? "excluded" : "train";
-  rows.push({ ...row, split, previous: oldGame, baseline, current: result.combined,
+  rows.push({ ...row, split, floor, current: result.combined,
     features: connectionFeatures(result.score, result.context, result.signals.glove * 100, result.signals) });
 }
 const train = rows.filter(row => row.split === "train");
@@ -53,7 +48,7 @@ if (process.argv.includes("--fit")) {
   const initial = [...weights];
   function loss() {
     const error = train.reduce((sum, row) => {
-      const estimate = Math.max(row.baseline, connectionScore(row.features, weights));
+      const estimate = Math.max(row.floor, connectionScore(row.features, weights));
       return sum + (estimate - row.reference) ** 2;
     }, 0) / train.length;
     return error + weights.reduce((sum, value, i) => sum + .1 * (value - initial[i]) ** 2, 0);
@@ -93,16 +88,48 @@ if (process.argv.includes("--fit")) {
   const summary = {
     prompt: metadata.prompt, source: metadata.source,
     training: train.length, test: test.length, excludedFromTraining: rows.filter(row => row.split === "excluded").length,
-    all: { previous: metrics(rows, "previous"), updated: metrics(rows, "current") },
-    heldOut: { previous: metrics(test, "previous"), updated: metrics(test, "current") },
+    all: metrics(rows, "current"),
+    heldOut: metrics(test, "current"),
   };
-  assert.ok(summary.heldOut.updated.mae < summary.heldOut.previous.mae);
   console.log(JSON.stringify(summary, null, 2));
   if (process.argv.includes("--write")) {
     await writeFile(new URL("../benchmark/assistant-association-results.csv", import.meta.url),
-      "first,second,reference,split,previous,updated\n" + rows.map(row =>
-        [...row.words, row.reference, row.split, row.previous.toFixed(3), row.current.toFixed(3)].join(",")).join("\n") + "\n");
+      "first,second,reference,split,game\n" + rows.map(row =>
+        [...row.words, row.reference, row.split, row.current.toFixed(3)].join(",")).join("\n") + "\n");
     await writeFile(new URL("../benchmark/assistant-association-report.json", import.meta.url),
       JSON.stringify(summary, null, 2) + "\n");
   }
+}
+
+// Website comparison: current game scores beside Jev's saved answers to the reference question.
+if (process.argv.includes("--site")) {
+  const [header, ...lines] = (await read("../benchmark/jev-association-results.csv")).trimEnd().split("\n");
+  const column = name => header.split(",").indexOf(name);
+  const jev = new Map(lines.map(line => line.split(",")).map(cells =>
+    [cells[column("first")] + "," + cells[column("second")], Number(cells[column("jev")])]));
+  const paired = rows.map(row => ({ words: row.words, score: row.current, reference: jev.get(row.words.join(",")) }));
+  assert.ok(paired.every(row => Number.isFinite(row.reference)));
+  const bands = ["0–20", "20–40", "40–60", "60–80", "80–100"];
+  const groups = bands.map((band, index) => ({
+    band,
+    pairs: paired.filter(row => Math.min(4, Math.floor(row.reference / 20)) === index)
+      .sort((a, b) => a.words[0].localeCompare(b.words[0]) || a.words[1].localeCompare(b.words[1])),
+  }));
+  const gap = paired.reduce((sum, row) => sum + Math.abs(row.score - row.reference), 0) / paired.length;
+  const sorted = paired.map(row => row.score).sort((a, b) => a - b);
+  const median = (sorted[499] + sorted[500]) / 2;
+  const set = {
+    name: "Game vs Jev · 1,000 pairs",
+    description: "Current game scores and recorded Jev ratings for 1,000 noun pairs.",
+    columnLabels: ["Game", "Jev"],
+    rangeLabel: "Jev rating range",
+    note: "Jev answered “On a scale of 0-100 how associated are the words X and Y?” with no examples or calibration. These are model judgments. Only identical normalized nouns earn 100 in the game.",
+    metricDisplays: [
+      { label: "Mean gap from Jev", value: gap.toFixed(1) + " pts" },
+      { label: "Median game score", value: median.toFixed(1) },
+    ],
+    groups,
+  };
+  await writeFile(new URL("../dist/data/association-results.json", import.meta.url), JSON.stringify({ sets: [set] }) + "\n");
+  console.log("Prepared 1,000 current game scores for the website comparison.");
 }

@@ -1,113 +1,41 @@
+// Within-cue ranking of the game score on the held-out USF free-association pairs.
 import assert from "node:assert/strict";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createModel } from "../dist/similarity.mjs";
-import { gameScore } from "./legacy-game.mjs";
 
 const local = path => new URL(path, import.meta.url);
 const load = async name => JSON.parse(await readFile(local("../dist/data/" + name + ".json")));
 const model = createModel(load, name => load("context/" + name));
 const csv = await readFile(local("../benchmark/usf-nouns.csv"), "utf8");
-const sets = { train: [], test: [] };
 const words = { train: new Set(), test: new Set() };
-const unsupported = { train: 0, test: 0 };
-const testPairs = new Set();
+const rows = [];
+let unsupported = 0;
 for (const line of csv.trimEnd().split("\n").slice(1)) {
   const [set, cue, target, responses, participants] = line.split(",");
   words[set].add(cue).add(target);
-  if (set === "test") testPairs.add(cue + "," + target);
+  if (set !== "test") continue;
   const result = await model.compare(cue, target);
   if (result.status !== "ok") {
-    unsupported[set]++;
+    unsupported++;
     continue;
   }
-  const previous = gameScore([cue, target], result.score, result.context);
-  assert.equal(previous.linked, false);
+  assert.equal(result.linked, false);
   assert.ok(result.combined >= Math.min(99, result.score) && result.combined <= 99);
-
-  sets[set].push({ cue, target, responses: +responses, participants: +participants,
-    human: 100 * responses / participants, previous: previous.combined, current: result.combined, responseFrequency: result.responseFrequency,
-    features: result.gameFeatures });
+  rows.push({ cue, human: 100 * responses / participants, game: result.combined });
 }
 assert.equal(words.train.intersection(words.test).size, 0);
-assert.equal(sets.train.length + unsupported.train, 8000);
-assert.equal(sets.test.length + unsupported.test, 2000);
+assert.equal(rows.length + unsupported, 2000);
 
-function fit(training) {
-  // Minimize binomial negative log likelihood on training observations only.
-  const weights = [-3, 0, 0, 0, 0];
-  function loss() {
-    let total = 0;
-    for (const row of training) {
-      const z = row.features.reduce((sum, value, i) => sum + value * weights[i], 0);
-      total += row.participants * Math.log1p(Math.exp(z)) - row.responses * z;
+// For each pair of targets under the same cue, does the game order them like the observed response rates?
+let correct = 0, comparisons = 0;
+for (const group of Map.groupBy(rows, row => row.cue).values()) {
+  for (let i = 0; i < group.length; i++) {
+    for (const b of group.slice(i + 1)) {
+      const a = group[i];
+      if (a.human === b.human) continue;
+      correct += (Math.sign((a.human - b.human) * (a.game - b.game)) + 1) / 2;
+      comparisons++;
     }
-    return total;
   }
-  let best = loss();
-  for (const step of [1, 0.25, 0.05, 0.01, 0.002]) {
-    let improved;
-    do {
-      improved = false;
-      for (let i = 0; i < weights.length; i++) {
-        const initial = weights[i];
-        let chosen = initial;
-        for (const direction of [-1, 1]) {
-          weights[i] = initial + direction * step;
-          const candidate = loss();
-          if (candidate < best - 1e-6) {
-            chosen = weights[i];
-            best = candidate;
-            improved = true;
-          }
-        }
-        weights[i] = chosen;
-      }
-    } while (improved);
-  }
-  return weights.map(value => +value.toFixed(3));
 }
-
-if (process.argv.includes("--fit")) {
-  const weights = fit(sets.train);
-  await writeFile(local("../dist/game-weights.mjs"), "export default " + JSON.stringify(weights) + ";\n");
-  console.log("Saved coefficients fitted on", sets.train.length, "training pairs.");
-} else {
-  const rows = sets.test;
-  const deepseekFlag = process.argv.indexOf("--deepseek");
-  if (deepseekFlag !== -1) {
-    const predictions = new Map();
-    const jsonl = await readFile(process.argv[deepseekFlag + 1], "utf8");
-    for (const line of jsonl.trimEnd().split("\n")) {
-      const { cue, target, estimate } = JSON.parse(line);
-      const key = cue + "," + target;
-      assert.ok(testPairs.has(key) && !predictions.has(key), key);
-      assert.ok(Number.isFinite(estimate) && estimate >= 0 && estimate <= 100, key);
-      predictions.set(key, estimate);
-    }
-    assert.equal(predictions.size, testPairs.size);
-    for (const row of rows) row.deepseek = predictions.get(row.cue + "," + row.target);
-  }
-  const byCue = Map.groupBy(rows, row => row.cue);
-  function metrics(key) {
-    let correct = 0, comparisons = 0;
-    for (const group of byCue.values()) {
-      for (let i = 0; i < group.length; i++) {
-        for (const b of group.slice(i + 1)) {
-          const a = group[i];
-          if (a.human === b.human) continue;
-          const order = Math.sign((a.human - b.human) * (a[key] - b[key]));
-          correct += (order + 1) / 2;
-          comparisons++;
-        }
-      }
-    }
-    return { mae: rows.reduce((sum,r) => sum + Math.abs(r[key] - r.human), 0) / rows.length,
-      withinCueAccuracy: correct / comparisons, comparisons };
-  }
-  const meaningContextBaseline = metrics("previous"), game = metrics("current"), frequencyModel = metrics("responseFrequency");
-  const summary = { uniqueNouns: words.train.size + words.test.size, trainingPairs: sets.train.length,
-    testPairs: rows.length, unsupported, meaningContextBaseline, game, frequencyModel,
-    ...(deepseekFlag !== -1 && { deepseek: metrics("deepseek") }) };
-  console.log(JSON.stringify(summary, null, 2));
-
-}
+console.log(JSON.stringify({ testPairs: rows.length, unsupported, comparisons, withinCueAccuracy: correct / comparisons }, null, 2));
