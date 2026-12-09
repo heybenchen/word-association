@@ -23,10 +23,16 @@ async function fetchGameScore(first, second) {
 let latestRequest = 0;
 
 // state: "empty" before the first comparison, "loading" while waiting, "error" with no score, or "scored".
-// While loading the gauge empties; when the score arrives it fills up to it.
+// While loading the gauge empties and shows three dots; when the score arrives it fills up to it.
 function displayScore(score, caption, meaning = null, state = score === null ? "error" : "scored") {
   resultPanel.dataset.state = state;
-  get("score").textContent = score !== null ? formatScore(score) : { loading: "…", empty: "?" }[state] ?? "–";
+  const scoreText = get("score");
+  if (state === "loading") {
+    // Three bouncing dots; the caption stays in the DOM for screen readers but is hidden on screen.
+    scoreText.replaceChildren(...[0, 1, 2].map(() => Object.assign(document.createElement("span"), { className: "dot" })));
+  } else {
+    scoreText.textContent = score !== null ? formatScore(score) : state === "empty" ? "?" : "–";
+  }
   get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
   get("result-caption").textContent = caption;
   get("meaning-text").textContent = meaning ?? "";
