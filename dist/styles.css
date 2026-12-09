@@ -175,7 +175,7 @@ tr:last-child td { border-bottom: 0; }
 @property --angle { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
 .gauge { transition: --angle .7s cubic-bezier(.2, .8, .2, 1); }
 .result[data-state="loading"] .gauge-reading > span { display: none; }
-.result[data-state="loading"] .result-caption { visibility: hidden; }
+.result[data-state="loading"] .result-caption { color: transparent; }
 .result[data-state="loading"] .gauge-reading strong { display: flex; gap: .22em; align-items: flex-end; height: 1em; padding-bottom: .14em; }
 .gauge-reading .dot { flex: none; font-size: inherit; color: inherit; width: .13em; height: .13em; border-radius: 50%; background: #8f8aae; animation: bounce 1s ease-in-out infinite; }
 .dot:nth-child(2) { animation-delay: .15s; }
