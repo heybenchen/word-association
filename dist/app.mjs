@@ -1,5 +1,6 @@
 import { createModel, formatScore } from "./similarity.mjs";
 import { examples } from "./sample.mjs";
+import { pickNoun } from "./random-nouns.mjs";
 
 async function readData(name) {
   const response = await fetch(new URL(`./data/${name}.json`, import.meta.url));
@@ -147,6 +148,18 @@ get("swap").addEventListener("click", () => {
 });
 
 inputs.forEach((input) => input.addEventListener("input", clearError));
+
+// Each random button fills its own field with a noun that differs from the other field,
+// then compares once both fields have a word.
+for (const button of document.querySelectorAll(".random")) {
+  button.addEventListener("click", () => {
+    const index = Number(button.dataset.field);
+    const other = inputs[1 - index].value.trim().toLowerCase();
+    inputs[index].value = pickNoun([other, inputs[index].value.trim().toLowerCase()]);
+    clearError();
+    if (other) void compare();
+  });
+}
 
 for (const pair of examples) {
   const button = document.createElement("button");

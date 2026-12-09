@@ -37,12 +37,18 @@
           <div class="fields">
             <div class="field">
               <label for="first">First noun</label>
-              <input id="first" name="first" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+              <div class="input-row">
+                <input id="first" name="first" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+                <button class="random" type="button" data-field="0" aria-label="Pick a random first noun" title="Random noun"><span aria-hidden="true">⚄</span></button>
+              </div>
             </div>
             <button class="swap" type="button" id="swap" aria-label="Swap the two words" title="Swap words"><span aria-hidden="true">⇄</span></button>
             <div class="field">
               <label for="second">Second noun</label>
-              <input id="second" name="second" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+              <div class="input-row">
+                <input id="second" name="second" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
+                <button class="random" type="button" data-field="1" aria-label="Pick a random second noun" title="Random noun"><span aria-hidden="true">⚄</span></button>
+              </div>
             </div>
           </div>
           <button class="primary" type="submit">Compare words</button>

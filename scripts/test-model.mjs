@@ -240,3 +240,12 @@ assert.match(asked.cache, /s-maxage/);
 const unconfigured = await route("first=cat&second=lion", async () => { throw Object.assign(new Error("no key"), { status: 503 }); });
 assert.deepEqual([unconfigured.status, unconfigured.cache], [503, "no-store"]);
 log("Jev game score rule and API route checks passed");
+
+const { randomNouns, pickNoun } = await import("../dist/random-nouns.mjs");
+for (const word of randomNouns) {
+  const { status } = await model.compare(word, "cat");
+  assert.ok(!["invalid", "nonNoun", "missing", "incompatible"].includes(status), `${word}: ${status}`);
+}
+assert.equal(new Set(randomNouns).size, randomNouns.length);
+assert.equal(pickNoun([randomNouns[0]], () => 0), randomNouns[1]);
+log(`All ${randomNouns.length} random nouns pass the noun check`);

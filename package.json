@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "node scripts/dev-server.mjs",
     "setup": "python3 scripts/setup-models.py",
-    "test": "node --check dist/app.mjs && node scripts/test-model.mjs && node scripts/game-benchmark.mjs && node scripts/association-benchmark.mjs",
+    "test": "node --check dist/app.mjs && node --check dist/random-nouns.mjs && node scripts/test-model.mjs && node scripts/game-benchmark.mjs && node scripts/association-benchmark.mjs",
     "benchmark": "node scripts/test-model.mjs --json",
     "benchmark:refresh": "node scripts/test-model.mjs --write",
     "benchmark:check": "node scripts/test-model.mjs --check-report",
