@@ -1,13 +1,7 @@
-import { createModel, formatScore } from "./similarity.mjs";
+import { createLexicon, formatScore } from "./nouns.mjs";
 import { pickNoun, suggestPairs } from "./word-pairs.mjs";
 
-async function readData(name) {
-  const response = await fetch(new URL(`./data/${name}.json`, import.meta.url));
-  if (!response.ok) throw new Error(`Could not load ${name}`);
-  return response.json();
-}
-
-const model = createModel(readData, (name) => readData(`context/${name}`));
+const lexicon = createLexicon();
 const get = (id) => document.getElementById(id);
 const inputs = [get("first"), get("second")];
 const errorMessage = get("form-error");
@@ -60,7 +54,7 @@ async function compare() {
 
   try {
     const words = inputs.map((input) => input.value);
-    const result = await model.compare(...words);
+    const result = await lexicon.check(...words);
     if (request !== latestRequest) return;
 
     if (result.status === "invalid") {
@@ -70,22 +64,9 @@ async function compare() {
     }
 
     if (result.status === "nonNoun") {
-      displayError("Use an English noun for both the clue and the target.", result.fields);
+      const unknown = result.words.filter((_, index) => result.fields[index]).map((word) => `“${word}”`);
+      displayError(`${unknown.join(" and ")} ${unknown.length === 1 ? "isn’t a noun" : "aren’t nouns"} in our word list. Try another word.`, result.fields);
       displayScore(null, "This game scores noun pairs.");
-      return;
-    }
-
-    if (result.status === "missing") {
-      const missing = [...new Set(result.words.filter((_, index) => result.fields[index]))];
-      const labels = missing.map((word) => `“${word}”`).join(" and ");
-      displayError(`${labels} ${missing.length === 1 ? "is" : "are"} outside the English model vocabulary. Try another word.`, result.fields);
-      displayScore(null, "No score for this pair.");
-      return;
-    }
-
-    if (result.status === "incompatible") {
-      displayError("These words are available in different models. Try another pair.", []);
-      displayScore(null, "No shared model for this pair.");
       return;
     }
 
