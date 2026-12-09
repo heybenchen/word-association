@@ -253,5 +253,5 @@ assert.ok(pairs.every(([first, second]) => first !== second));
 assert.equal(new Set(nouns).size, nouns.length);
 assert.equal(pickNoun([nouns[0]], () => 0), nouns[1]);
 assert.equal(new Set(pickSome(pairs, 5)).size, 5);
-for (let i = 0; i < 50; i++) assert.equal(new Set(suggestPairs(5).flat()).size, 10);
+for (let i = 0; i < 50; i++) assert.equal(new Set(suggestPairs(40).flat()).size, 80);
 log(`All ${nouns.length} nouns in the ${pairs.length} suggested pairs pass the noun check`);

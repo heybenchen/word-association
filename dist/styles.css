@@ -144,8 +144,9 @@ tr:last-child td { border-bottom: 0; }
   .primary { margin-top: .7rem; min-height: 2.75rem; }
   .examples { padding: .8rem 1rem; }
   .examples h2 { margin-bottom: .5rem; }
-  .example-list { gap: .35rem; }
-  .chip { min-height: 1.9rem; padding: .15rem .5rem; font-size: .8125rem; }
+  .example-list { gap: .3rem; }
+  .chip { min-height: 1.9rem; padding: .15rem .45rem; font-size: .8125rem; }
+  .chip span { margin-inline: .12rem; }
   .method-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {

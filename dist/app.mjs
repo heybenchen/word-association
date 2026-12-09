@@ -144,16 +144,33 @@ for (const button of document.querySelectorAll(".random")) {
   });
 }
 
-// Five reference pairs with no word in common, chosen again on every page load.
-for (const pair of suggestPairs(5)) {
+// Reference pairs with no word in common, chosen again on every page load. As many as fit
+// on two rows are shown, rechecked when the window is resized.
+const suggestions = suggestPairs(40).map((pair) => {
   const button = document.createElement("button");
   button.className = "chip";
   const separator = document.createElement("span");
   separator.textContent = "·";
   button.append(pair[0], separator, pair[1]);
   button.addEventListener("click", () => tryWords(pair));
-  get("examples").append(button);
+  return button;
+});
+
+// Adds each pair in turn and keeps it only if the list still fits on two rows,
+// so a long pair that does not fit leaves room for a shorter one after it.
+function fitSuggestions() {
+  const list = get("examples");
+  list.replaceChildren();
+  for (const chip of suggestions) {
+    list.append(chip);
+    if (new Set([...list.children].map((item) => item.offsetTop)).size > 2) chip.remove();
+  }
 }
+fitSuggestions();
+new ResizeObserver(() => {
+  const width = get("examples").clientWidth;
+  if (width !== fitSuggestions.width) { fitSuggestions.width = width; fitSuggestions(); }
+}).observe(get("examples"));
 
 // The "How it works" page links pairs here as ?first=…&second=….
 const linked = ["first", "second"].map((name) => new URLSearchParams(location.search).get(name) ?? "");
