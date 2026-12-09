@@ -4,12 +4,12 @@
   "scorer": "Jev, mean of both word orders, capped at 99",
   "all": {
     "pairs": 1000,
-    "mae": 8.993850000000002,
-    "within20": 0.97
+    "mae": 8.9875,
+    "within20": 0.972
   },
   "heldOut": {
     "pairs": 300,
-    "mae": 8.923300000000005,
-    "within20": 0.9733333333333334
+    "mae": 8.908333333333333,
+    "within20": 0.9766666666666667
   }
 }

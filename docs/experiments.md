@@ -5,7 +5,7 @@ Every scorer, benchmark and experiment run on this project, with its result and 
 | Experiment | Status | Headline result |
 | --- | --- | --- |
 | Meaning calibration on SimLex-999 (`npm run tune`, `npm run tune:nouns`) | In use | Displayed 100-noun set: error 12.45 → 11.46, Spearman 0.807 → 0.832 |
-| Jev game score: the reference question in both word orders, averaged, capped at 99 | In use (the game score) | Reserved 300 pairs: error 8.92; USF within-cue ranking 66.7% |
+| Jev game score: the reference question in both word orders, averaged, rounded to 0.5, capped at 99 | In use (the game score) | Reserved 300 pairs: error 8.91; USF within-cue ranking 66.6% |
 | Embedding blend: 35% meaning + 65% fitted association, with lower bounds | Retired, replaced by the Jev game score | Reserved 300 pairs: error 15.63 (previous rule 34.05); USF ranking 64.3% |
 | Previous game rule (max of meaning, context blend, clue minimum) | Retired, replaced by the fitted connection score | USF within-cue ranking 62.7%, current game 64.3% |
 | Experimental response-frequency model (logistic fit to USF counts) | Retired, never shown in the game | USF within-cue ranking 66.4%, error 5.06 points on response rates |
@@ -255,3 +255,16 @@ Both benchmarks were rescored the way the game scores, with 16 pairs per call. A
 
 Averaging both orders also makes the score symmetric. Jev’s single-order answers for the 36 reference pairs present in both orders differ by 3.9 points on average.
 
+## Rounding, and the higher of the two orders
+
+The game score is now rounded to the nearest 0.5. On the reserved 300 reference pairs the error moves from 8.92 to 8.91, and the USF within-cue ranking from 66.7% to 66.6% (18 more tied comparisons, counted as half right).
+
+Taking the higher of the two word orders instead of the mean was also checked, with the same saved answers.
+
+| Rule | Reserved 300 pairs: error | Spearman | Error after a train-fitted shift | USF within-cue ranking |
+| --- | ---: | ---: | ---: | ---: |
+| Mean (in use) | 8.92 | 0.871 | 6.29 | 66.7% |
+| Higher order | 7.88 | 0.867 | 5.96 | 66.6% |
+| Lower order | 10.12 | 0.863 | — | 66.0% |
+
+Jev scores pairs about 6 points below the reference on average, so the higher order looks closer mostly because it is higher. With a constant shift fitted on the training pairs, the higher order still has about 0.3 points less error, but it ranks pairs slightly worse on both sets. The two orders differ by 3.3 points on average (median 2.2), so the choice changes few scores. The game keeps the mean.

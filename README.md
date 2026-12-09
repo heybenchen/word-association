@@ -21,7 +21,7 @@ The suite imports `dist/similarity.mjs`, the same module as the app, and reads t
 
 ## Game scoring
 
-`api/score.mjs` answers `GET /api/score?first=X&second=Y`. It asks Jev one score question per word order, “On a scale of 0-100 how associated are the words X and Y?”, with ten levels (0, 11 … 100), the most the API accepts. Each answer is Jev’s expected level rescaled to 0–100. The game score is the mean of both orders, so it is symmetric. Different words are capped at 99, and the same normalized noun scores 100 without calling Jev. Responses are cached by Vercel’s CDN for a day. The route reads the key from the `TYPESAFE_API_KEY` environment variable.
+`api/score.mjs` answers `GET /api/score?first=X&second=Y`. It asks Jev one score question per word order, “On a scale of 0-100 how associated are the words X and Y?”, with ten levels (0, 11 … 100), the most the API accepts. Each answer is Jev’s expected level rescaled to 0–100. The game score is the mean of both orders rounded to the nearest 0.5, so it is symmetric. Different words are capped at 99, and the same normalized noun scores 100 without calling Jev. Responses are cached by Vercel’s CDN for a day. The route reads the key from the `TYPESAFE_API_KEY` environment variable.
 
 The browser model in `dist/similarity.mjs` checks the words before any call. The game accepts single English words with a WordNet noun sense, including supported plural forms with their own vectors. Words such as *paint* qualify through their noun sense. WordNet also supplies the shared-meaning note when both nouns share the same uniquely most-attested sense.
 
@@ -39,8 +39,8 @@ The same model still computes meaning similarity (counter-fitted Paragram with a
 
 | Benchmark | Command | Current result |
 | --- | --- | --- |
-| Assistant association reference: 1,000 pairs rated 0–100 for “how associated are the words X and Y”; 300 pairs from 30 cues held out | `npm run association:benchmark` | Game error 8.92 on the held-out pairs, 97.3% within 20 points (the retired embedding blend: 15.63, 78.3%) |
-| USF free association norms: within-cue ranking of 1,987 held-out noun pairs by observed response rate | `npm run game:benchmark` | Game orders 66.7% of 1,715 target pairs correctly (the retired embedding blend: 64.3%) |
+| Assistant association reference: 1,000 pairs rated 0–100 for “how associated are the words X and Y”; 300 pairs from 30 cues held out | `npm run association:benchmark` | Game error 8.91 on the held-out pairs, 97.3% within 20 points (the retired embedding blend: 15.63, 78.3%) |
+| USF free association norms: within-cue ranking of 1,987 held-out noun pairs by observed response rate | `npm run game:benchmark` | Game orders 66.6% of 1,715 target pairs correctly (the retired embedding blend: 64.3%) |
 | Jev on the assistant reference: one typed score question per pair | `npm run association:compare-jev` | Raw error 8.32, Spearman 0.873; with 20 examples and a calibration curve, error 2.96, Spearman 0.902 |
 | Jev on 1,000 Claude-rated pairs: fitting Jev to another rater’s scale | `npm run association:claude-jev -- compare` | Held-out error 5.18, Spearman 0.907 |
 

@@ -1,6 +1,7 @@
 // Game scores (Jev, both word orders) against the assistant association reference.
 // The reference ratings were authored before the game was scored on this curated sample.
 import assert from "node:assert/strict";
+import { gameScore } from "../api/_jev.mjs";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -9,7 +10,8 @@ const reference = await read("../benchmark/assistant-association.csv");
 const metadata = JSON.parse(await read("../benchmark/assistant-association.json"));
 assert.equal(createHash("sha256").update(reference).digest("hex"), metadata.sha256);
 const scores = new Map((await read("../benchmark/jev-game-assistant.jsonl")).trimEnd().split("\n")
-  .map(line => JSON.parse(line)).map(row => [row.first + "," + row.second, row.score]));
+  .map(line => JSON.parse(line))
+  .map(row => [row.first + "," + row.second, gameScore(row.first, row.second, row.forward, row.reverse)]));
 const sample = reference.trimEnd().split("\n").slice(1).map(line => {
   const [first, second, rating] = line.split(",");
   return { words: [first, second], reference: Number(rating), game: scores.get(first + "," + second) };
@@ -38,7 +40,7 @@ const metrics = group => ({
   mae: group.reduce((sum, row) => sum + Math.abs(row.game - row.reference), 0) / group.length,
   within20: group.filter(row => Math.abs(row.game - row.reference) <= 20).length / group.length,
 });
-const summary = { prompt: metadata.prompt, source: metadata.source, scorer: "Jev, mean of both word orders, capped at 99",
+const summary = { prompt: metadata.prompt, source: metadata.source, scorer: "Jev, mean of both word orders, rounded to 0.5, capped at 99",
   all: metrics(sample), heldOut: metrics(test) };
 if (!process.argv.includes("--site")) console.log(JSON.stringify(summary, null, 2));
 

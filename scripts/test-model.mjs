@@ -216,10 +216,13 @@ if (jsonOutput) {
   }));
 }
 
-// The game score: identical nouns earn 100, distinct nouns the mean of both orders capped at 99.
+// The game score: identical nouns earn 100, distinct nouns the mean of both orders rounded to 0.5 and capped at 99.
 assert.equal(gameScore("cat", "cat", 98, 99), 100);
 assert.equal(gameScore("cat", "lion", 76, 78), 77);
 assert.equal(gameScore("sofa", "couch", 100, 100), 99);
+assert.equal(gameScore("cat", "dog", 82.22, 78.11), 80);
+assert.equal(gameScore("cat", "kitten", 94.67, 93.67), 94);
+assert.equal(gameScore("cat", "lion", 75.89, 77), 76.5);
 
 // The API route validates words, skips Jev for identical words and passes Jev's answer through.
 const route = async (query, ask) => {

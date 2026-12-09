@@ -9,10 +9,11 @@ export const LEVELS = Array.from({ length: 10 }, (_, i) => String(Math.round(i *
 export const normalizeWord = word => typeof word === "string" ? word.trim().toLowerCase() : "";
 export const validWord = word => /^[a-z]{1,40}$/.test(word);
 
-// The game score: identical nouns earn 100; otherwise the mean of both word orders, capped at 99.
+// The game score: identical nouns earn 100; otherwise the mean of both word orders,
+// rounded to the nearest 0.5 and capped at 99.
 export function gameScore(a, b, forward, reverse) {
   if (a === b) return 100;
-  return Math.min(99, (forward + reverse) / 2);
+  return Math.min(99, Math.round(forward + reverse) / 2);
 }
 
 // Ask Jev about each pair in both orders in one call. Returns one result per pair.
