@@ -1,6 +1,5 @@
 import { createModel, formatScore } from "./similarity.mjs";
-import { examples } from "./sample.mjs";
-import { pickNoun } from "./random-nouns.mjs";
+import { pairs, pickNoun, pickSome } from "./word-pairs.mjs";
 
 async function readData(name) {
   const response = await fetch(new URL(`./data/${name}.json`, import.meta.url));
@@ -94,12 +93,8 @@ async function compare() {
   }
 }
 
-function tryWords(pair, jumpToForm = false) {
+function tryWords(pair) {
   pair.forEach((word, index) => { inputs[index].value = word; });
-  if (jumpToForm) {
-    inputs[0].focus({ preventScroll: true });
-    get("compare").scrollIntoView();
-  }
   void compare();
 }
 
@@ -108,25 +103,22 @@ get("comparison-form").addEventListener("submit", (event) => {
   void compare();
 });
 
-// The game score is the same in both orders, so swapping keeps the current result.
-get("swap").addEventListener("click", () => {
-  [inputs[0].value, inputs[1].value] = [inputs[1].value, inputs[0].value];
-});
-
 inputs.forEach((input) => input.addEventListener("input", clearError));
 
-// Each random button fills its own field with a noun that differs from the other field.
-// Jev is only asked when the form is submitted.
+// Each random button fills its own field with a noun that differs from the other field,
+// then compares once both fields have a word.
 for (const button of document.querySelectorAll(".random")) {
   button.addEventListener("click", () => {
     const index = Number(button.dataset.field);
     const other = inputs[1 - index].value.trim().toLowerCase();
     inputs[index].value = pickNoun([other, inputs[index].value.trim().toLowerCase()]);
     clearError();
+    if (other) void compare();
   });
 }
 
-for (const pair of examples) {
+// Five different reference pairs, chosen again on every page load.
+for (const pair of pickSome(pairs, 5)) {
   const button = document.createElement("button");
   button.className = "chip";
   const separator = document.createElement("span");
@@ -136,73 +128,7 @@ for (const pair of examples) {
   get("examples").append(button);
 }
 
-function renderSample(set) {
-  get("group-description").textContent = set.description;
-  for (const [index, metric] of set.metricDisplays.entries()) {
-    const name = ["error", "ranking"][index];
-    get(name + "-label").textContent = metric.label;
-    get("new-" + name).textContent = metric.value;
-  }
-  set.columnLabels.forEach((label, index) => {
-    get("score-heading-" + index).textContent = label;
-  });
-  get("rating-range-label").textContent = set.rangeLabel;
-  get("group-buttons").setAttribute("aria-label", set.rangeLabel);
-  get("benchmark-note").textContent = set.note;
-
-  const buttons = set.groups.map((group, index) => {
-    const button = document.createElement("button");
-    button.className = "group";
-    button.textContent = group.band;
-    button.setAttribute("aria-controls", "pair-rows");
-    button.addEventListener("click", () => selectBand(index));
-    return button;
-  });
-
-  function selectBand(index) {
-    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
-    get("pair-rows").replaceChildren(...set.groups[index].pairs.map(renderPair));
-  }
-
-  get("group-buttons").replaceChildren(...buttons);
-  selectBand(4);
-  get("test-table").hidden = false;
-}
-
-function renderPair({ words, score, reference }) {
-  const row = document.createElement("tr");
-  const pairCell = row.insertCell();
-  const divider = document.createElement("span");
-  divider.className = "pair-divider";
-  divider.textContent = "·";
-  pairCell.append(words[0], divider, words[1]);
-
-  for (const value of [score, reference]) {
-    const cell = row.insertCell();
-    cell.textContent = formatScore(value);
-    cell.className = "pair-score";
-  }
-
-  const compare = document.createElement("button");
-  compare.className = "try-pair";
-  compare.textContent = "Try";
-  compare.setAttribute("aria-label", `Compare ${words[0]} and ${words[1]}`);
-  compare.addEventListener("click", () => tryWords(words, true));
-  row.insertCell().append(compare);
-  return row;
-}
-
-async function loadSample() {
-  try {
-    const association = await readData("association-results");
-    renderSample(association.sets[0]);
-    get("test-status").hidden = true;
-  } catch {
-    get("test-status").textContent = "The test results could not load. Reload the page to try again.";
-  } finally {
-    get("sample-results").setAttribute("aria-busy", "false");
-  }
-}
-
+// The "How it works" page links pairs here as ?first=…&second=….
+const linked = ["first", "second"].map((name) => new URLSearchParams(location.search).get(name) ?? "");
 displayScore(null, "Enter two nouns to compare.");
-void loadSample();
+if (linked.every(Boolean)) tryWords(linked);

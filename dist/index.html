@@ -12,59 +12,45 @@
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="#compare" class="brand"><span class="brand-mark" aria-hidden="true"></span>Word Distance</a>
+      <a href="./" class="brand"><span class="brand-mark" aria-hidden="true"></span>Word Distance</a>
       <nav aria-label="Main navigation">
-        <a href="#compare">Compare</a>
-        <a href="#test">Score comparison</a>
-        <a href="#method">How it works</a>
+        <a href="./" aria-current="page">Compare</a>
+        <a href="./about.html">How it works</a>
       </nav>
     </div>
   </header>
 
-  <main id="compare" class="container">
+  <main class="container">
     <section class="intro" aria-labelledby="page-title">
-      <div class="intro-label"><span aria-hidden="true">EN</span> English word similarity</div>
-      <h1 id="page-title">How close are<br class="mobile-break"> two nouns?</h1>
-      <p>Score how closely two nouns are connected, from shared meaning to everyday association.</p>
+      <h1 id="page-title">How close are two nouns?</h1>
     </section>
 
     <section class="comparison" aria-label="Word comparison">
       <div class="entry panel">
-        <h2>Compare words</h2>
-        <p class="panel-description">Enter one English noun in each field.</p>
-
         <form id="comparison-form" novalidate>
           <div class="fields">
             <div class="field">
-              <label for="first">First noun</label>
+              <label for="first">First word</label>
               <div class="input-row">
                 <input id="first" name="first" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
-                <button class="random" type="button" data-field="0" aria-label="Pick a random first noun" title="Random noun"><span aria-hidden="true">⚄</span></button>
+                <button class="random" type="button" data-field="0" aria-label="Pick a random first word" title="Random word"><span aria-hidden="true">⚄</span></button>
               </div>
             </div>
-            <button class="swap" type="button" id="swap" aria-label="Swap the two words" title="Swap words"><span aria-hidden="true">⇄</span></button>
             <div class="field">
-              <label for="second">Second noun</label>
+              <label for="second">Second word</label>
               <div class="input-row">
                 <input id="second" name="second" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-error">
-                <button class="random" type="button" data-field="1" aria-label="Pick a random second noun" title="Random noun"><span aria-hidden="true">⚄</span></button>
+                <button class="random" type="button" data-field="1" aria-label="Pick a random second word" title="Random word"><span aria-hidden="true">⚄</span></button>
               </div>
             </div>
           </div>
-          <button class="primary" type="submit">Compare words</button>
+          <button class="primary" type="submit">Compare</button>
           <p class="error" id="form-error" role="alert" hidden></p>
         </form>
 
-        <div class="examples">
-          <h3>Try an example</h3>
-          <div id="examples" class="example-list"></div>
-        </div>
       </div>
 
       <div class="result panel" id="result" aria-busy="false">
-        <div class="result-header">
-          <h2>Game connection score</h2>
-        </div>
         <div class="gauge" id="gauge" aria-hidden="true">
           <div class="arc"></div>
           <div class="gauge-reading"><strong id="score">–</strong><span>/ 100</span></div>
@@ -75,55 +61,10 @@
           <p id="shared-meaning" class="shared-meaning" hidden><strong>Shared meaning</strong><span id="meaning-text"></span></p>
         </div>
       </div>
-    </section>
 
-    <section class="reading-section" id="test" aria-labelledby="test-title">
-      <div class="section-heading">
-        <h2 id="test-title">Compare scores</h2>
-        <p>Recorded game scores alongside reference ratings for 1,000 noun pairs.</p>
-      </div>
-      <div class="panel test-panel">
-        <div id="sample-results" aria-busy="true">
-          <p class="loading" id="test-status" role="status">Loading test results…</p>
-          <div id="test-table" hidden>
-            <p id="group-description" class="group-description"></p>
-            <div class="benchmark-metrics">
-              <div><span id="error-label">Mean gap from reference</span><strong id="new-error"></strong></div>
-              <div><span id="ranking-label">Median game score</span><strong id="new-ranking"></strong></div>
-            </div>
-            <fieldset class="benchmark-filter">
-              <legend id="rating-range-label">Reference rating range</legend>
-              <div id="group-buttons" class="groups" role="group" aria-label="Reference rating range"></div>
-            </fieldset>
-            <div class="table-wrap">
-              <table id="pair-table" aria-label="Game and reference scores">
-                <thead><tr><th scope="col">Word pair</th><th id="score-heading-0" class="score-column" scope="col">Game</th><th id="score-heading-1" class="score-column" scope="col">Reference</th><th scope="col">Compare</th></tr></thead>
-                <tbody id="pair-rows"></tbody>
-              </table>
-            </div>
-            <p id="benchmark-note" class="benchmark-note"></p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="reading-section" id="method" aria-labelledby="method-title">
-      <div class="section-heading">
-        <h2 id="method-title">How it works</h2>
-      </div>
-      <div class="method-grid">
-        <article class="panel method">
-          <h3>Check the nouns</h3>
-          <p>Your browser checks that both words are English nouns using WordNet, and notes when they share their most common meaning.</p>
-        </article>
-        <article class="panel method">
-          <h3>Ask Jev in both orders</h3>
-          <p>Jev answers “On a scale of 0-100 how associated are the words X and Y?” for each word order. Jev returns a probability for each rating level, and the score is the expected rating.</p>
-        </article>
-        <article class="panel method">
-          <h3>Apply the game rules</h3>
-          <p>The score is the average of both orders, so swapping the words gives the same score. Different words score at most 99; only the same noun scores 100.</p>
-        </article>
+      <div class="examples panel">
+        <h2>Try a pair</h2>
+        <div id="examples" class="example-list"></div>
       </div>
     </section>
   </main>
