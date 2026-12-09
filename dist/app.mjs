@@ -24,7 +24,6 @@ async function fetchGameScore(first, second) {
 let latestRequest = 0;
 
 function displayScore(score, caption, meaning = null) {
-  get("score-breakdown").hidden = true;
   get("score").textContent = score === null ? "–" : formatScore(score);
   get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
   get("result-caption").textContent = caption;
@@ -86,7 +85,6 @@ async function compare() {
     const game = await fetchGameScore(...result.words);
     if (request !== latestRequest) return;
     displayScore(game.score, result.words.join(" · "), result.sharedMeaning);
-    renderBreakdown(game);
   } catch (error) {
     if (request !== latestRequest) return;
     displayError(error.message ?? "Try comparing the words again.", []);
@@ -94,38 +92,6 @@ async function compare() {
   } finally {
     if (request === latestRequest) resultPanel.setAttribute("aria-busy", "false");
   }
-}
-
-function renderBreakdown(game) {
-  const rows = [];
-  function row(label, detail, value, className = "") {
-    const item = document.createElement("div");
-    item.className = "calculation-row " + className;
-    const term = document.createElement("dt");
-    term.textContent = label;
-    if (detail) {
-      const description = document.createElement("small");
-      description.textContent = detail;
-      term.append(description);
-    }
-    const amount = document.createElement("dd");
-    amount.textContent = value;
-    item.append(term, amount);
-    rows.push(item);
-  }
-
-  if (game.identical) {
-    row("Identical words", "The words match, ignoring case and surrounding spaces.", "100.0");
-  } else {
-    row(`${game.first} → ${game.second}`, "Jev’s rating in this order", formatScore(game.forward));
-    row(`${game.second} → ${game.first}`, "Jev’s rating in the reverse order", formatScore(game.reverse));
-    const mean = (game.forward + game.reverse) / 2;
-    row("Average of both orders", "", formatScore(mean), "calculation-total");
-    if (mean > 99) row("Distinct-word limit", "Different words can score at most 99.", "99.0");
-  }
-  row("Final score", "", formatScore(game.score), "calculation-final");
-  get("score-calculation").replaceChildren(...rows);
-  get("score-breakdown").hidden = false;
 }
 
 function tryWords(pair, jumpToForm = false) {
@@ -142,22 +108,21 @@ get("comparison-form").addEventListener("submit", (event) => {
   void compare();
 });
 
+// The game score is the same in both orders, so swapping keeps the current result.
 get("swap").addEventListener("click", () => {
   [inputs[0].value, inputs[1].value] = [inputs[1].value, inputs[0].value];
-  void compare();
 });
 
 inputs.forEach((input) => input.addEventListener("input", clearError));
 
-// Each random button fills its own field with a noun that differs from the other field,
-// then compares once both fields have a word.
+// Each random button fills its own field with a noun that differs from the other field.
+// Jev is only asked when the form is submitted.
 for (const button of document.querySelectorAll(".random")) {
   button.addEventListener("click", () => {
     const index = Number(button.dataset.field);
     const other = inputs[1 - index].value.trim().toLowerCase();
     inputs[index].value = pickNoun([other, inputs[index].value.trim().toLowerCase()]);
     clearError();
-    if (other) void compare();
   });
 }
 
