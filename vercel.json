@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "npm run setup -- --cache .vercel/cache/word-distance && npm test && rm -f dist/data/sample-results.json",
+  "buildCommand": "npm run build",
   "installCommand": "",
   "outputDirectory": "dist"
 }

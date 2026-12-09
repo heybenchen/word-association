@@ -1,4 +1,4 @@
-import { formatScore } from "./similarity.mjs";
+import { formatScore } from "./nouns.mjs";
 
 const get = (id) => document.getElementById(id);
 

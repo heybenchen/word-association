@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { gameScore } from "../api/_jev.mjs";
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 const reference = await read("../benchmark/assistant-association.csv");
@@ -73,6 +73,7 @@ if (process.argv.includes("--site")) {
     ],
     groups,
   };
+  await mkdir(new URL("../dist/data/", import.meta.url), { recursive: true });
   await writeFile(new URL("../dist/data/association-results.json", import.meta.url), JSON.stringify({ sets: [set] }) + "\n");
   console.log("Prepared 1,000 recorded game scores for the website comparison.");
 }

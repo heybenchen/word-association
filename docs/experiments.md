@@ -1,10 +1,10 @@
 # Experiment log
 
-Every scorer, benchmark and experiment run on this project, with its result and whether it is still in use. Retired code is gone from the working tree but stays in git history: commit `3a279d4` is the last commit that contains all of it, and the cleanup commit `08728e0` is the last with the embedding blend as the game score. Saved outputs of retired approaches are kept in [`benchmark/archive/`](../benchmark/archive/). The sections below keep the original write-ups. Commands that name a retired script only work from that commit.
+Every scorer, benchmark and experiment run on this project, with its result and whether it is still in use. Retired code is gone from the working tree but stays in git history: commit `3a279d4` is the last commit that contains all of it, the cleanup commit `08728e0` is the last with the embedding blend as the game score, and `10dd345` is the last with the word-vector model in the browser. Saved outputs of retired approaches are kept in [`benchmark/archive/`](../benchmark/archive/). The sections below keep the original write-ups. Commands that name a retired script only work from that commit.
 
 | Experiment | Status | Headline result |
 | --- | --- | --- |
-| Meaning calibration on SimLex-999 (`npm run tune`, `npm run tune:nouns`) | In use | Displayed 100-noun set: error 12.45 → 11.46, Spearman 0.807 → 0.832 |
+| Meaning calibration on SimLex-999 (`npm run tune`, `npm run tune:nouns`) | Retired with the word vectors; the page now uses a WordNet noun list | Displayed 100-noun set: error 12.45 → 11.46, Spearman 0.807 → 0.832 |
 | Jev game score: the reference question in both word orders, averaged, rounded to 0.5, capped at 99 | In use (the game score) | Reserved 300 pairs: error 8.91; USF within-cue ranking 66.6% |
 | Embedding blend: 35% meaning + 65% fitted association, with lower bounds | Retired, replaced by the Jev game score | Reserved 300 pairs: error 15.63 (previous rule 34.05); USF ranking 64.3% |
 | Previous game rule (max of meaning, context blend, clue minimum) | Retired, replaced by the fitted connection score | USF within-cue ranking 62.7%, current game 64.3% |
@@ -268,3 +268,11 @@ Taking the higher of the two word orders instead of the mean was also checked, w
 | Lower order | 10.12 | 0.863 | — | 66.0% |
 
 Jev scores pairs about 6 points below the reference on average, so the higher order looks closer mostly because it is higher. With a constant shift fitted on the training pairs, the higher order still has about 0.3 points less error, but it ranks pairs slightly worse on both sets. The two orders differ by 3.3 points on average (median 2.2), so the choice changes few scores. The game keeps the mean.
+
+## Retiring the word vectors
+
+After the game score moved to Jev, the browser still loaded the word-vector model (counter-fitted Paragram, GloVe, ConceptNet Numberbatch and WordNet features) only to check that both words were nouns and to find a shared meaning. That cost about 2 MB of shards per comparison, and every build downloaded about 450 MB of inputs unless Vercel's cache had them.
+
+The model is replaced by a WordNet noun list (`scripts/build-lexicon.py`, output committed in `dist/lexicon`): 55,191 single-word nouns, 1,313 irregular plurals, and the most common sense of the 21,770 nouns that share it with another noun. Regular plurals are undone with Morphy's suffix rules in the browser. All 679 nouns in the suggested pairs pass. The scores and benchmark results do not change, since they come from Jev.
+
+The SimLex-999 meaning benchmark, the meaning calibration (`npm run tune`, `npm run tune:nouns`) and the model setup (`npm run setup`) were removed with it. They run from commit `10dd345`.
