@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7fb">
-  <meta name="description" content="Compare two English nouns with open Paragram word embeddings and WordNet.">
+  <meta name="description" content="Score how closely two English nouns are connected, rated by Jev.">
   <title>Word Distance</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
@@ -25,7 +25,7 @@
     <section class="intro" aria-labelledby="page-title">
       <div class="intro-label"><span aria-hidden="true">EN</span> English word similarity</div>
       <h1 id="page-title">How close are<br class="mobile-break"> two nouns?</h1>
-      <p>Compare two nouns by their meaning and everyday connections.</p>
+      <p>Score how closely two nouns are connected, from shared meaning to everyday association.</p>
     </section>
 
     <section class="comparison" aria-label="Word comparison">
@@ -70,7 +70,7 @@
           <section id="score-breakdown" class="score-breakdown" aria-labelledby="breakdown-title" hidden>
             <h3 id="breakdown-title">How the score adds up</h3>
             <dl id="score-calculation"></dl>
-            <p>Calculations use full precision. Displayed values are rounded to one decimal place.</p>
+            <p>Jev rates the pair on a 0–100 scale in each word order. Displayed values are rounded to one decimal place.</p>
           </section>
         </div>
       </div>
@@ -79,7 +79,7 @@
     <section class="reading-section" id="test" aria-labelledby="test-title">
       <div class="section-heading">
         <h2 id="test-title">Compare scores</h2>
-        <p>Current game scores alongside recorded Jev ratings for 1,000 noun pairs.</p>
+        <p>Recorded game scores alongside reference ratings for 1,000 noun pairs.</p>
       </div>
       <div class="panel test-panel">
         <div id="sample-results" aria-busy="true">
@@ -87,16 +87,16 @@
           <div id="test-table" hidden>
             <p id="group-description" class="group-description"></p>
             <div class="benchmark-metrics">
-              <div><span id="error-label">Mean gap from Jev</span><strong id="new-error"></strong></div>
+              <div><span id="error-label">Mean gap from reference</span><strong id="new-error"></strong></div>
               <div><span id="ranking-label">Median game score</span><strong id="new-ranking"></strong></div>
             </div>
             <fieldset class="benchmark-filter">
-              <legend id="rating-range-label">Jev rating range</legend>
-              <div id="group-buttons" class="groups" role="group" aria-label="Jev rating range"></div>
+              <legend id="rating-range-label">Reference rating range</legend>
+              <div id="group-buttons" class="groups" role="group" aria-label="Reference rating range"></div>
             </fieldset>
             <div class="table-wrap">
-              <table id="pair-table" aria-label="Game and Jev scores">
-                <thead><tr><th scope="col">Word pair</th><th id="score-heading-0" class="score-column" scope="col">Game</th><th id="score-heading-1" class="score-column" scope="col">Jev</th><th scope="col">Compare</th></tr></thead>
+              <table id="pair-table" aria-label="Game and reference scores">
+                <thead><tr><th scope="col">Word pair</th><th id="score-heading-0" class="score-column" scope="col">Game</th><th id="score-heading-1" class="score-column" scope="col">Reference</th><th scope="col">Compare</th></tr></thead>
                 <tbody id="pair-rows"></tbody>
               </table>
             </div>
@@ -112,16 +112,16 @@
       </div>
       <div class="method-grid">
         <article class="panel method">
-          <h3>Build the weighted blend</h3>
-          <p>Meaning similarity measures how alike the nouns are. Association strength measures their everyday connection. Multiply meaning by 35% and association by 65%, then add the contributions.</p>
+          <h3>Check the nouns</h3>
+          <p>Your browser checks that both words are English nouns using WordNet, and notes when they share their most common meaning.</p>
         </article>
         <article class="panel method">
-          <h3>Select the highest candidate</h3>
-          <p>Compare the weighted blend with the meaning score and a context blend of 25% meaning plus 75% contextual relatedness. Known curated clue pairs also receive a minimum of 75.</p>
+          <h3>Ask Jev in both orders</h3>
+          <p>Jev answers “On a scale of 0-100 how associated are the words X and Y?” for each word order. Jev returns a probability for each rating level, and the score is the expected rating.</p>
         </article>
         <article class="panel method">
-          <h3>Apply the final limit</h3>
-          <p>The largest candidate becomes the game score, with a maximum of 99 for distinct words. The same normalized noun scores 100. The breakdown shows the selected candidate and any limit applied.</p>
+          <h3>Apply the game rules</h3>
+          <p>The score is the average of both orders, so swapping the words gives the same score. Different words score at most 99; only the same noun scores 100.</p>
         </article>
       </div>
     </section>
@@ -129,7 +129,7 @@
 
   <footer class="container footer">
     <span>Word Distance</span>
-    <div><a href="https://github.com/nmrksic/counter-fitting">Counter-fitted Paragram</a><a href="./paragram-license.txt">Paragram license</a><a href="./wordnet-license.txt">WordNet license</a><a href="./numberbatch-license.txt">Numberbatch license</a><a href="https://nlp.stanford.edu/projects/glove/">Stanford GloVe</a></div>
+    <div><a href="https://typesafe.ai">Scores by Jev</a><a href="https://github.com/nmrksic/counter-fitting">Counter-fitted Paragram</a><a href="./paragram-license.txt">Paragram license</a><a href="./wordnet-license.txt">WordNet license</a><a href="./numberbatch-license.txt">Numberbatch license</a><a href="https://nlp.stanford.edu/projects/glove/">Stanford GloVe</a></div>
   </footer>
 </body>
 </html>

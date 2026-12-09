@@ -1,16 +1,17 @@
 # Experiment log
 
-Every scorer, benchmark and experiment run on this project, with its result and whether it is still in use. Retired code is gone from the working tree but stays in git history: commit `3a279d4` is the last commit that contains all of it. Saved outputs of retired approaches are kept in [`benchmark/archive/`](../benchmark/archive/). The sections below keep the original write-ups. Commands that name a retired script only work from that commit.
+Every scorer, benchmark and experiment run on this project, with its result and whether it is still in use. Retired code is gone from the working tree but stays in git history: commit `3a279d4` is the last commit that contains all of it, and the cleanup commit `08728e0` is the last with the embedding blend as the game score. Saved outputs of retired approaches are kept in [`benchmark/archive/`](../benchmark/archive/). The sections below keep the original write-ups. Commands that name a retired script only work from that commit.
 
 | Experiment | Status | Headline result |
 | --- | --- | --- |
 | Meaning calibration on SimLex-999 (`npm run tune`, `npm run tune:nouns`) | In use | Displayed 100-noun set: error 12.45 → 11.46, Spearman 0.807 → 0.832 |
-| Connection score fitted to the assistant reference | In use (the game score) | Reserved 300 pairs: error 34.05 → 15.63 against the previous rule |
+| Jev game score: the reference question in both word orders, averaged, capped at 99 | In use (the game score) | Reserved 300 pairs: error 8.92; USF within-cue ranking 66.7% |
+| Embedding blend: 35% meaning + 65% fitted association, with lower bounds | Retired, replaced by the Jev game score | Reserved 300 pairs: error 15.63 (previous rule 34.05); USF ranking 64.3% |
 | Previous game rule (max of meaning, context blend, clue minimum) | Retired, replaced by the fitted connection score | USF within-cue ranking 62.7%, current game 64.3% |
 | Experimental response-frequency model (logistic fit to USF counts) | Retired, never shown in the game | USF within-cue ranking 66.4%, error 5.06 points on response rates |
 | Local DeepSeek-R1-Distill-Qwen-1.5B, response-frequency bands | Retired | USF within-cue ranking 47.3%, below chance |
 | Local Qwen3-8B, direct 0–100 rating | Retired, replaced by Jev on the website | Assistant reference: error 14.84 on all pairs, Spearman 0.834; strongly order-sensitive |
-| Jev, reference question | In use (website comparison) | Reserved 300 pairs: error 8.32, Spearman 0.873 |
+| Jev, reference question, one word order | Superseded by the both-orders game score | Reserved 300 pairs: error 8.32, Spearman 0.873 |
 | Jev, definition prompt and described-levels prompt | Retired | Calibrated error 3.21 and 3.09, against 2.96 for the examples prompt |
 | Jev, examples prompt + isotonic calibration | In use (recommended reference match) | Reserved 300 pairs: error 2.96, Spearman 0.902 |
 | Jev, middle-band or stratified example sets; yes/no facets; prompt ensembles | Not adopted | At most 0.1 points better, or worse |
@@ -238,3 +239,19 @@ npm run association:claude-jev -- compare --check
 ```
 
 [Per-pair results](../benchmark/claude-jev-results.csv) · [Report](../benchmark/claude-jev-report.json) · [Raw Jev answers](../benchmark/claude-jev-responses.jsonl) · [Example pairs](../benchmark/claude-jev-examples.json)
+
+## Replacing the embedding blend with Jev
+
+The game score moved from the embedding blend to Jev. Every pair is asked “On a scale of 0-100 how associated are the words X and Y?” in both word orders, and the score is the mean, capped at 99 for different words. The blend’s connection weights and fit script were removed. Its last per-pair results are in [`assistant-association-results-embedding-blend.csv`](../benchmark/archive/assistant-association-results-embedding-blend.csv) and its [report](../benchmark/archive/assistant-association-report-embedding-blend.json).
+
+Both benchmarks were rescored the way the game scores, with 16 pairs per call. A live comparison asks one pair per call, so its scores can differ by a point or two.
+
+| Benchmark | Embedding blend | Jev game score |
+| --- | ---: | ---: |
+| Assistant reference, reserved 300 pairs, mean absolute error | 15.63 | 8.92 |
+| Assistant reference, reserved 300 pairs, within 20 points | 78.3% | 97.3% |
+| Assistant reference, all 1,000 pairs, mean absolute error | 16.01 | 8.99 |
+| USF held-out pairs, within-cue ranking | 64.3% (1,707 comparisons; 13 pairs outside the model vocabulary) | 66.7% (1,715 comparisons, all 2,000 pairs) |
+
+Averaging both orders also makes the score symmetric. Jev’s single-order answers for the 36 reference pairs present in both orders differ by 3.9 points on average.
+

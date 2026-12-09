@@ -1,9 +1,13 @@
 // Build the checked-in sample from the pinned USF Appendix A mirror.
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { gameScore } from "../dist/game.mjs";
 
 const source = "https://raw.githubusercontent.com/teonbrooks/free_association/ae69057740258e9514f7fac9681976151b601e41/free/free_association.txt";
+// Pairs from the original game's curated clue list were left out of the sample.
+const clues = { umbrella: ["rain", "storm", "drizzle"], honey: ["bee", "hive"], library: ["book", "shelf"],
+  hospital: ["doctor", "nurse"], telescope: ["moon", "star"], smoke: ["fire"], brush: ["paint"],
+  keyboard: ["computer"], mug: ["coffee", "tea"], butter: ["bread"] };
+const linked = (a, b) => Boolean(clues[a]?.includes(b) || clues[b]?.includes(a));
 const hash = value => createHash("sha256").update(value).digest("hex");
 async function fetchSource() {
   const response = await fetch(source, { signal: AbortSignal.timeout(60_000) });
@@ -26,7 +30,7 @@ for (const line of rows) {
   const cue = get("CUE").toLowerCase(), target = get("TARGET").toLowerCase();
   if (![cue, target].every(word => /^[a-z]+$/.test(word)) || cue === target) continue;
   const partition = split(cue);
-  if (partition !== split(target) || gameScore([cue, target], 0, 0).linked) continue;
+  if (partition !== split(target) || linked(cue, target)) continue;
   const key = cue + "," + target;
   if (seen.has(key)) continue;
   const responses = Number(get("#P")), participants = Number(get("#G"));

@@ -12,6 +12,14 @@ const get = (id) => document.getElementById(id);
 const inputs = [get("first"), get("second")];
 const errorMessage = get("form-error");
 const resultPanel = get("result");
+
+// The game score comes from Jev through the site's API route, which keeps the API key on the server.
+async function fetchGameScore(first, second) {
+  const response = await fetch(`/api/score?${new URLSearchParams({ first, second })}`);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error ?? "The score is temporarily unavailable.");
+  return body;
+}
 let latestRequest = 0;
 
 function displayScore(score, caption, meaning = null) {
@@ -73,20 +81,21 @@ async function compare() {
       return;
     }
 
-    const pair = result.words.join(" · ");
-    displayScore(result.combined, pair, result.sharedMeaning);
-    renderBreakdown(result.breakdown);
-  } catch {
+    displayScore(null, "Asking Jev…");
+    const game = await fetchGameScore(...result.words);
     if (request !== latestRequest) return;
-    displayError("The model could not load. Try comparing the words again.", []);
+    displayScore(game.score, result.words.join(" · "), result.sharedMeaning);
+    renderBreakdown(game);
+  } catch (error) {
+    if (request !== latestRequest) return;
+    displayError(error.message ?? "Try comparing the words again.", []);
     displayScore(null, "The score is temporarily unavailable.");
   } finally {
     if (request === latestRequest) resultPanel.setAttribute("aria-busy", "false");
   }
 }
 
-function renderBreakdown(breakdown) {
-  const container = get("score-calculation");
+function renderBreakdown(game) {
   const rows = [];
   function row(label, detail, value, className = "") {
     const item = document.createElement("div");
@@ -98,51 +107,23 @@ function renderBreakdown(breakdown) {
       description.textContent = detail;
       term.append(description);
     }
-    if (className === "selected") {
-      const selected = document.createElement("span");
-      selected.className = "calculation-choice";
-      selected.textContent = "Selected";
-      term.append(selected);
-    }
     const amount = document.createElement("dd");
     amount.textContent = value;
     item.append(term, amount);
     rows.push(item);
   }
 
-  if (breakdown.identical) {
+  if (game.identical) {
     row("Identical words", "The words match, ignoring case and surrounding spaces.", "100.0");
   } else {
-    row("Meaning contribution",
-      formatScore(breakdown.meaning) + " × " + Math.round(breakdown.meaningWeight * 100) + "%",
-      formatScore(breakdown.meaningContribution));
-    row("Association contribution",
-      formatScore(breakdown.association) + " × " + Math.round(breakdown.associationWeight * 100) + "%",
-      "+ " + formatScore(breakdown.associationContribution));
-    row("Weighted blend", formatScore(breakdown.meaningContribution) + " + " + formatScore(breakdown.associationContribution),
-      formatScore(breakdown.weightedBlend), breakdown.winningRule === "weighted" ? "selected" : "");
-
-    row("Meaning minimum", "",
-      formatScore(breakdown.meaning), breakdown.winningRule === "meaning" ? "selected" : "");
-    if (breakdown.context !== null) {
-      row("Context blend",
-        "25% × " + formatScore(breakdown.meaning) + " + 75% × " + formatScore(breakdown.context),
-        formatScore(breakdown.contextBlend), breakdown.winningRule === "context" ? "selected" : "");
-    } else {
-      row("Context blend", "Contextual relatedness is unavailable.", "Unavailable");
-    }
-    if (breakdown.clueMinimum !== null) {
-      row("Curated connection minimum", "Known clue pair.",
-        formatScore(breakdown.clueMinimum), breakdown.winningRule === "clue" ? "selected" : "");
-    }
-    row("Highest candidate", "",
-      formatScore(breakdown.highestCandidate), "calculation-total");
-    if (breakdown.limitApplied) {
-      row("Distinct-word limit", "Different words can score at most 99.", "99.0");
-    }
+    row(`${game.first} → ${game.second}`, "Jev’s rating in this order", formatScore(game.forward));
+    row(`${game.second} → ${game.first}`, "Jev’s rating in the reverse order", formatScore(game.reverse));
+    const mean = (game.forward + game.reverse) / 2;
+    row("Average of both orders", "", formatScore(mean), "calculation-total");
+    if (mean > 99) row("Distinct-word limit", "Different words can score at most 99.", "99.0");
   }
-  row("Final score", "", formatScore(breakdown.final), "calculation-final");
-  container.replaceChildren(...rows);
+  row("Final score", "", formatScore(game.score), "calculation-final");
+  get("score-calculation").replaceChildren(...rows);
   get("score-breakdown").hidden = false;
 }
 

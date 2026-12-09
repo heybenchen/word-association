@@ -1,31 +1,23 @@
-// Within-cue ranking of the game score on the held-out USF free-association pairs.
+// Within-cue ranking of the game score (Jev, both word orders) on the held-out USF free-association pairs.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createModel } from "../dist/similarity.mjs";
 
 const local = path => new URL(path, import.meta.url);
-const load = async name => JSON.parse(await readFile(local("../dist/data/" + name + ".json")));
-const model = createModel(load, name => load("context/" + name));
+const scores = new Map((await readFile(local("../benchmark/jev-game-usf.jsonl"), "utf8")).trimEnd().split("\n")
+  .map(line => JSON.parse(line)).map(row => [row.first + "," + row.second, row.score]));
 const csv = await readFile(local("../benchmark/usf-nouns.csv"), "utf8");
 const words = { train: new Set(), test: new Set() };
 const rows = [];
-let unsupported = 0;
 for (const line of csv.trimEnd().split("\n").slice(1)) {
   const [set, cue, target, responses, participants] = line.split(",");
   words[set].add(cue).add(target);
   if (set !== "test") continue;
-  const result = await model.compare(cue, target);
-  if (result.status !== "ok") {
-    unsupported++;
-    continue;
-  }
-  assert.equal(result.linked, false);
-  assert.ok(result.combined >= Math.min(99, result.score) && result.combined <= 99);
-  rows.push({ cue, human: 100 * responses / participants, game: result.combined });
+  const game = scores.get(cue + "," + target);
+  assert.ok(Number.isFinite(game) && game <= 99, cue + "," + target);
+  rows.push({ cue, human: 100 * responses / participants, game });
 }
 assert.equal(words.train.intersection(words.test).size, 0);
-assert.equal(rows.length + unsupported, 2000);
-
+assert.equal(rows.length, 2000);
 // For each pair of targets under the same cue, does the game order them like the observed response rates?
 let correct = 0, comparisons = 0;
 for (const group of Map.groupBy(rows, row => row.cue).values()) {
@@ -38,4 +30,4 @@ for (const group of Map.groupBy(rows, row => row.cue).values()) {
     }
   }
 }
-console.log(JSON.stringify({ testPairs: rows.length, unsupported, comparisons, withinCueAccuracy: correct / comparisons }, null, 2));
+console.log(JSON.stringify({ testPairs: rows.length, comparisons, withinCueAccuracy: correct / comparisons }, null, 2));
