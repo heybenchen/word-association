@@ -244,7 +244,7 @@ const unconfigured = await route("first=cat&second=lion", async () => { throw Ob
 assert.deepEqual([unconfigured.status, unconfigured.cache], [503, "no-store"]);
 log("Jev game score rule and API route checks passed");
 
-const { pairs, nouns, pickNoun, pickSome } = await import("../dist/word-pairs.mjs");
+const { pairs, nouns, pickNoun, pickSome, suggestPairs } = await import("../dist/word-pairs.mjs");
 for (const word of nouns) {
   const { status } = await model.compare(word, "cat");
   assert.ok(!["invalid", "nonNoun", "missing", "incompatible"].includes(status), `${word}: ${status}`);
@@ -253,4 +253,5 @@ assert.ok(pairs.every(([first, second]) => first !== second));
 assert.equal(new Set(nouns).size, nouns.length);
 assert.equal(pickNoun([nouns[0]], () => 0), nouns[1]);
 assert.equal(new Set(pickSome(pairs, 5)).size, 5);
+for (let i = 0; i < 50; i++) assert.equal(new Set(suggestPairs(5).flat()).size, 10);
 log(`All ${nouns.length} nouns in the ${pairs.length} suggested pairs pass the noun check`);

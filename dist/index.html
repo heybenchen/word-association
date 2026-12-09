@@ -21,9 +21,7 @@
   </header>
 
   <main class="container">
-    <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">How close are two nouns?</h1>
-    </section>
+    <h1 class="visually-hidden">Word Distance: how close are two nouns?</h1>
 
     <section class="comparison" aria-label="Word comparison">
       <div class="entry panel">
@@ -50,14 +48,15 @@
 
       </div>
 
-      <div class="result panel" id="result" aria-busy="false">
+      <div class="result panel" id="result" aria-busy="false" data-state="empty">
         <div class="gauge" id="gauge" aria-hidden="true">
           <div class="arc"></div>
           <div class="gauge-reading"><strong id="score">–</strong><span>/ 100</span></div>
           <div class="scale"><span>0</span><span>100</span></div>
         </div>
         <div class="result-copy" role="status">
-          <p id="result-caption" class="result-caption">Enter two nouns to compare.</p>
+          <p id="result-caption" class="result-caption">How connected are two words?</p>
+          <p class="result-hint">Type two nouns below, roll the dice, or tap a pair to try.</p>
           <p id="shared-meaning" class="shared-meaning" hidden><strong>Shared meaning</strong><span id="meaning-text"></span></p>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { createModel, formatScore } from "./similarity.mjs";
-import { pairs, pickNoun, pickSome } from "./word-pairs.mjs";
+import { pickNoun, suggestPairs } from "./word-pairs.mjs";
 
 async function readData(name) {
   const response = await fetch(new URL(`./data/${name}.json`, import.meta.url));
@@ -22,8 +22,10 @@ async function fetchGameScore(first, second) {
 }
 let latestRequest = 0;
 
-function displayScore(score, caption, meaning = null) {
-  get("score").textContent = score === null ? "–" : formatScore(score);
+// state: "empty" before the first comparison, "loading" while waiting, "error" with no score, or "scored".
+function displayScore(score, caption, meaning = null, state = score === null ? "error" : "scored") {
+  resultPanel.dataset.state = state;
+  get("score").textContent = score !== null ? formatScore(score) : state === "loading" ? "…" : state === "empty" ? "?" : "–";
   get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
   get("result-caption").textContent = caption;
   get("meaning-text").textContent = meaning ?? "";
@@ -47,7 +49,7 @@ async function compare() {
   const request = ++latestRequest;
   clearError();
   resultPanel.setAttribute("aria-busy", "true");
-  displayScore(null, "Comparing words…");
+  displayScore(null, "Comparing words…", null, "loading");
 
   try {
     const words = inputs.map((input) => input.value);
@@ -80,7 +82,7 @@ async function compare() {
       return;
     }
 
-    displayScore(null, "Asking Jev…");
+    displayScore(null, "Asking Jev…", null, "loading");
     const game = await fetchGameScore(...result.words);
     if (request !== latestRequest) return;
     displayScore(game.score, result.words.join(" · "), result.sharedMeaning);
@@ -117,8 +119,8 @@ for (const button of document.querySelectorAll(".random")) {
   });
 }
 
-// Five different reference pairs, chosen again on every page load.
-for (const pair of pickSome(pairs, 5)) {
+// Five reference pairs with no word in common, chosen again on every page load.
+for (const pair of suggestPairs(5)) {
   const button = document.createElement("button");
   button.className = "chip";
   const separator = document.createElement("span");
@@ -130,5 +132,5 @@ for (const pair of pickSome(pairs, 5)) {
 
 // The "How it works" page links pairs here as ?first=…&second=….
 const linked = ["first", "second"].map((name) => new URLSearchParams(location.search).get(name) ?? "");
-displayScore(null, "Enter two nouns to compare.");
+displayScore(null, "How connected are two words?", null, "empty");
 if (linked.every(Boolean)) tryWords(linked);

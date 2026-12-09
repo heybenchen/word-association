@@ -195,6 +195,17 @@ export function pickSome(items, count, random = Math.random) {
   return picked;
 }
 
+// Picks count pairs that share no words, so each suggestion is different.
+export function suggestPairs(count, random = Math.random) {
+  const picked = [];
+  for (const pair of pickSome(pairs, pairs.length, random)) {
+    if (picked.some((other) => other.some((word) => pair.includes(word)))) continue;
+    picked.push(pair);
+    if (picked.length === count) break;
+  }
+  return picked;
+}
+
 export function pickNoun(exclude = [], random = Math.random) {
   return pickSome(nouns.filter((word) => !exclude.includes(word)), 1, random)[0];
 }
