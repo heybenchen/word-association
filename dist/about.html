@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7fb">
+  <meta name="description" content="Score how closely two English nouns are connected, rated by Jev.">
+  <title>How it works · Word Distance</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./about.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="./" class="brand"><span class="brand-mark" aria-hidden="true"></span>Word Distance</a>
+      <nav aria-label="Main navigation">
+        <a href="./">Compare</a>
+        <a href="./about.html" aria-current="page">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="reading-section first-section" id="method" aria-labelledby="method-title">
+      <div class="section-heading">
+        <h2 id="method-title">How it works</h2>
+      </div>
+      <div class="method-grid">
+        <article class="panel method">
+          <h3>Check the nouns</h3>
+          <p>Your browser checks that both words are English nouns using WordNet, and notes when they share their most common meaning.</p>
+        </article>
+        <article class="panel method">
+          <h3>Ask Jev in both orders</h3>
+          <p>Jev answers “On a scale of 0-100 how associated are the words X and Y?” for each word order. Jev returns a probability for each rating level, and the score is the expected rating.</p>
+        </article>
+        <article class="panel method">
+          <h3>Apply the game rules</h3>
+          <p>The score is the average of both orders, so swapping the words gives the same score. Different words score at most 99; only the same noun scores 100.</p>
+        </article>
+      </div>
+    </section>
+    <section class="reading-section" id="test" aria-labelledby="test-title">
+      <div class="section-heading">
+        <h2 id="test-title">Compare scores</h2>
+        <p>Recorded game scores alongside reference ratings for 1,000 noun pairs.</p>
+      </div>
+      <div class="panel test-panel">
+        <div id="sample-results" aria-busy="true">
+          <p class="loading" id="test-status" role="status">Loading test results…</p>
+          <div id="test-table" hidden>
+            <p id="group-description" class="group-description"></p>
+            <div class="benchmark-metrics">
+              <div><span id="error-label">Mean gap from reference</span><strong id="new-error"></strong></div>
+              <div><span id="ranking-label">Median game score</span><strong id="new-ranking"></strong></div>
+            </div>
+            <fieldset class="benchmark-filter">
+              <legend id="rating-range-label">Reference rating range</legend>
+              <div id="group-buttons" class="groups" role="group" aria-label="Reference rating range"></div>
+            </fieldset>
+            <div class="table-wrap">
+              <table id="pair-table" aria-label="Game and reference scores">
+                <thead><tr><th scope="col">Word pair</th><th id="score-heading-0" class="score-column" scope="col">Game</th><th id="score-heading-1" class="score-column" scope="col">Reference</th><th scope="col">Compare</th></tr></thead>
+                <tbody id="pair-rows"></tbody>
+              </table>
+            </div>
+            <p id="benchmark-note" class="benchmark-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="container footer">
+    <span>Word Distance</span>
+    <div><a href="https://typesafe.ai">Scores by Jev</a><a href="https://github.com/nmrksic/counter-fitting">Counter-fitted Paragram</a><a href="./paragram-license.txt">Paragram license</a><a href="./wordnet-license.txt">WordNet license</a><a href="./numberbatch-license.txt">Numberbatch license</a><a href="https://nlp.stanford.edu/projects/glove/">Stanford GloVe</a></div>
+  </footer>
+</body>
+</html>

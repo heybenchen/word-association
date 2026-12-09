@@ -1,10 +1,12 @@
 // Within-cue ranking of the game score (Jev, both word orders) on the held-out USF free-association pairs.
 import assert from "node:assert/strict";
+import { gameScore } from "../api/_jev.mjs";
 import { readFile } from "node:fs/promises";
 
 const local = path => new URL(path, import.meta.url);
 const scores = new Map((await readFile(local("../benchmark/jev-game-usf.jsonl"), "utf8")).trimEnd().split("\n")
-  .map(line => JSON.parse(line)).map(row => [row.first + "," + row.second, row.score]));
+  .map(line => JSON.parse(line))
+  .map(row => [row.first + "," + row.second, gameScore(row.first, row.second, row.forward, row.reverse)]));
 const csv = await readFile(local("../benchmark/usf-nouns.csv"), "utf8");
 const words = { train: new Set(), test: new Set() };
 const rows = [];

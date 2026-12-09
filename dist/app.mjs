@@ -1,5 +1,5 @@
 import { createModel, formatScore } from "./similarity.mjs";
-import { examples } from "./sample.mjs";
+import { pickNoun, suggestPairs } from "./word-pairs.mjs";
 
 async function readData(name) {
   const response = await fetch(new URL(`./data/${name}.json`, import.meta.url));
@@ -22,9 +22,17 @@ async function fetchGameScore(first, second) {
 }
 let latestRequest = 0;
 
-function displayScore(score, caption, meaning = null) {
-  get("score-breakdown").hidden = true;
-  get("score").textContent = score === null ? "–" : formatScore(score);
+// state: "empty" before the first comparison, "loading" while waiting, "error" with no score, or "scored".
+// While loading the gauge empties and shows three dots; when the score arrives it fills up to it.
+function displayScore(score, caption, meaning = null, state = score === null ? "error" : "scored") {
+  resultPanel.dataset.state = state;
+  const scoreText = get("score");
+  if (state === "loading") {
+    // Three bouncing dots; the caption stays in the DOM for screen readers but is hidden on screen.
+    scoreText.replaceChildren(...[0, 1, 2].map(() => Object.assign(document.createElement("span"), { className: "dot" })));
+  } else {
+    scoreText.textContent = score !== null ? formatScore(score) : state === "empty" ? "?" : "–";
+  }
   get("gauge").style.setProperty("--angle", `${(score ?? 0) * 1.8}deg`);
   get("result-caption").textContent = caption;
   get("meaning-text").textContent = meaning ?? "";
@@ -48,7 +56,7 @@ async function compare() {
   const request = ++latestRequest;
   clearError();
   resultPanel.setAttribute("aria-busy", "true");
-  displayScore(null, "Comparing words…");
+  displayScore(null, "Measuring the distance…", null, "loading");
 
   try {
     const words = inputs.map((input) => input.value);
@@ -81,11 +89,9 @@ async function compare() {
       return;
     }
 
-    displayScore(null, "Asking Jev…");
     const game = await fetchGameScore(...result.words);
     if (request !== latestRequest) return;
     displayScore(game.score, result.words.join(" · "), result.sharedMeaning);
-    renderBreakdown(game);
   } catch (error) {
     if (request !== latestRequest) return;
     displayError(error.message ?? "Try comparing the words again.", []);
@@ -95,44 +101,8 @@ async function compare() {
   }
 }
 
-function renderBreakdown(game) {
-  const rows = [];
-  function row(label, detail, value, className = "") {
-    const item = document.createElement("div");
-    item.className = "calculation-row " + className;
-    const term = document.createElement("dt");
-    term.textContent = label;
-    if (detail) {
-      const description = document.createElement("small");
-      description.textContent = detail;
-      term.append(description);
-    }
-    const amount = document.createElement("dd");
-    amount.textContent = value;
-    item.append(term, amount);
-    rows.push(item);
-  }
-
-  if (game.identical) {
-    row("Identical words", "The words match, ignoring case and surrounding spaces.", "100.0");
-  } else {
-    row(`${game.first} → ${game.second}`, "Jev’s rating in this order", formatScore(game.forward));
-    row(`${game.second} → ${game.first}`, "Jev’s rating in the reverse order", formatScore(game.reverse));
-    const mean = (game.forward + game.reverse) / 2;
-    row("Average of both orders", "", formatScore(mean), "calculation-total");
-    if (mean > 99) row("Distinct-word limit", "Different words can score at most 99.", "99.0");
-  }
-  row("Final score", "", formatScore(game.score), "calculation-final");
-  get("score-calculation").replaceChildren(...rows);
-  get("score-breakdown").hidden = false;
-}
-
-function tryWords(pair, jumpToForm = false) {
+function tryWords(pair) {
   pair.forEach((word, index) => { inputs[index].value = word; });
-  if (jumpToForm) {
-    inputs[0].focus({ preventScroll: true });
-    get("compare").scrollIntoView();
-  }
   void compare();
 }
 
@@ -141,90 +111,50 @@ get("comparison-form").addEventListener("submit", (event) => {
   void compare();
 });
 
-get("swap").addEventListener("click", () => {
-  [inputs[0].value, inputs[1].value] = [inputs[1].value, inputs[0].value];
-  void compare();
-});
-
 inputs.forEach((input) => input.addEventListener("input", clearError));
 
-for (const pair of examples) {
+// Each random button fills its own field with a noun that differs from the other field,
+// then compares once both fields have a word.
+for (const button of document.querySelectorAll(".random")) {
+  button.addEventListener("click", () => {
+    const index = Number(button.dataset.field);
+    const other = inputs[1 - index].value.trim().toLowerCase();
+    inputs[index].value = pickNoun([other, inputs[index].value.trim().toLowerCase()]);
+    button.blur();
+    clearError();
+    if (other) void compare();
+  });
+}
+
+// Reference pairs with no word in common, chosen again on every page load. As many as fit
+// on two rows are shown, rechecked when the window is resized.
+const suggestions = suggestPairs(40).map((pair) => {
   const button = document.createElement("button");
   button.className = "chip";
   const separator = document.createElement("span");
   separator.textContent = "·";
   button.append(pair[0], separator, pair[1]);
   button.addEventListener("click", () => tryWords(pair));
-  get("examples").append(button);
-}
+  return button;
+});
 
-function renderSample(set) {
-  get("group-description").textContent = set.description;
-  for (const [index, metric] of set.metricDisplays.entries()) {
-    const name = ["error", "ranking"][index];
-    get(name + "-label").textContent = metric.label;
-    get("new-" + name).textContent = metric.value;
-  }
-  set.columnLabels.forEach((label, index) => {
-    get("score-heading-" + index).textContent = label;
-  });
-  get("rating-range-label").textContent = set.rangeLabel;
-  get("group-buttons").setAttribute("aria-label", set.rangeLabel);
-  get("benchmark-note").textContent = set.note;
-
-  const buttons = set.groups.map((group, index) => {
-    const button = document.createElement("button");
-    button.className = "group";
-    button.textContent = group.band;
-    button.setAttribute("aria-controls", "pair-rows");
-    button.addEventListener("click", () => selectBand(index));
-    return button;
-  });
-
-  function selectBand(index) {
-    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
-    get("pair-rows").replaceChildren(...set.groups[index].pairs.map(renderPair));
-  }
-
-  get("group-buttons").replaceChildren(...buttons);
-  selectBand(4);
-  get("test-table").hidden = false;
-}
-
-function renderPair({ words, score, reference }) {
-  const row = document.createElement("tr");
-  const pairCell = row.insertCell();
-  const divider = document.createElement("span");
-  divider.className = "pair-divider";
-  divider.textContent = "·";
-  pairCell.append(words[0], divider, words[1]);
-
-  for (const value of [score, reference]) {
-    const cell = row.insertCell();
-    cell.textContent = formatScore(value);
-    cell.className = "pair-score";
-  }
-
-  const compare = document.createElement("button");
-  compare.className = "try-pair";
-  compare.textContent = "Try";
-  compare.setAttribute("aria-label", `Compare ${words[0]} and ${words[1]}`);
-  compare.addEventListener("click", () => tryWords(words, true));
-  row.insertCell().append(compare);
-  return row;
-}
-
-async function loadSample() {
-  try {
-    const association = await readData("association-results");
-    renderSample(association.sets[0]);
-    get("test-status").hidden = true;
-  } catch {
-    get("test-status").textContent = "The test results could not load. Reload the page to try again.";
-  } finally {
-    get("sample-results").setAttribute("aria-busy", "false");
+// Adds each pair in turn and keeps it only if the list still fits on two rows,
+// so a long pair that does not fit leaves room for a shorter one after it.
+function fitSuggestions() {
+  const list = get("examples");
+  list.replaceChildren();
+  for (const chip of suggestions) {
+    list.append(chip);
+    if (new Set([...list.children].map((item) => item.offsetTop)).size > 2) chip.remove();
   }
 }
+fitSuggestions();
+new ResizeObserver(() => {
+  const width = get("examples").clientWidth;
+  if (width !== fitSuggestions.width) { fitSuggestions.width = width; fitSuggestions(); }
+}).observe(get("examples"));
 
-displayScore(null, "Enter two nouns to compare.");
-void loadSample();
+// The "How it works" page links pairs here as ?first=…&second=….
+const linked = ["first", "second"].map((name) => new URLSearchParams(location.search).get(name) ?? "");
+displayScore(null, "How connected are two words?", null, "empty");
+if (linked.every(Boolean)) tryWords(linked);

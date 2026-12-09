@@ -216,10 +216,13 @@ if (jsonOutput) {
   }));
 }
 
-// The game score: identical nouns earn 100, distinct nouns the mean of both orders capped at 99.
+// The game score: identical nouns earn 100, distinct nouns the mean of both orders rounded to 0.5 and capped at 99.
 assert.equal(gameScore("cat", "cat", 98, 99), 100);
 assert.equal(gameScore("cat", "lion", 76, 78), 77);
 assert.equal(gameScore("sofa", "couch", 100, 100), 99);
+assert.equal(gameScore("cat", "dog", 82.22, 78.11), 80);
+assert.equal(gameScore("cat", "kitten", 94.67, 93.67), 94);
+assert.equal(gameScore("cat", "lion", 75.89, 77), 76.5);
 
 // The API route validates words, skips Jev for identical words and passes Jev's answer through.
 const route = async (query, ask) => {
@@ -240,3 +243,15 @@ assert.match(asked.cache, /s-maxage/);
 const unconfigured = await route("first=cat&second=lion", async () => { throw Object.assign(new Error("no key"), { status: 503 }); });
 assert.deepEqual([unconfigured.status, unconfigured.cache], [503, "no-store"]);
 log("Jev game score rule and API route checks passed");
+
+const { pairs, nouns, pickNoun, pickSome, suggestPairs } = await import("../dist/word-pairs.mjs");
+for (const word of nouns) {
+  const { status } = await model.compare(word, "cat");
+  assert.ok(!["invalid", "nonNoun", "missing", "incompatible"].includes(status), `${word}: ${status}`);
+}
+assert.ok(pairs.every(([first, second]) => first !== second));
+assert.equal(new Set(nouns).size, nouns.length);
+assert.equal(pickNoun([nouns[0]], () => 0), nouns[1]);
+assert.equal(new Set(pickSome(pairs, 5)).size, 5);
+for (let i = 0; i < 50; i++) assert.equal(new Set(suggestPairs(40).flat()).size, 80);
+log(`All ${nouns.length} nouns in the ${pairs.length} suggested pairs pass the noun check`);
